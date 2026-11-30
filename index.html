@@ -295,17 +295,9 @@
 
                     <!-- Action Buttons -->
                     <div class="flex flex-wrap items-center gap-2 no-print">
-                        <button onclick="saveCurrentDaySnapshot()" class="p-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition" title="Simpan snapshot rekap hari ini ke arsip tanpa mereset kasir">
-                            <i data-lucide="bookmark-check" class="w-4 h-4"></i>
-                            <span class="hidden sm:inline">Simpan Rekap</span>
-                        </button>
-                        <button onclick="confirmNewDay()" class="p-2.5 bg-leaf-600 hover:bg-leaf-500 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition" title="Arsipkan penjualan saat ini & reset omzet ke 0 secara manual">
-                            <i data-lucide="sunrise" class="w-4 h-4"></i>
-                            <span>Mulai Hari Baru</span>
-                        </button>
                         <button onclick="openAccountModal()" class="p-2.5 bg-amber-400 hover:bg-amber-300 text-tea-950 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition" title="Ganti username dan password pemilik">
                             <i data-lucide="user-cog" class="w-4 h-4"></i>
-                            <span class="hidden sm:inline">Akun</span>
+                            <span class="hidden sm:inline">Ganti Akun / Password</span>
                         </button>
                         <button onclick="window.print()" class="p-2.5 bg-white text-tea-800 hover:bg-amber-50 rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-sm transition" title="Cetak atau Simpan PDF">
                             <i data-lucide="printer" class="w-4 h-4"></i>
@@ -313,6 +305,7 @@
                         </button>
                         <button onclick="lockScreen()" class="p-2.5 bg-slate-900/60 hover:bg-slate-900 text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-sm transition" title="Kunci layar kasir">
                             <i data-lucide="lock" class="w-4 h-4"></i>
+                            <span class="hidden md:inline">Kunci Layar</span>
                         </button>
                         <button onclick="confirmResetData()" class="p-2.5 bg-red-600/90 hover:bg-red-600 text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-sm transition" title="Kembalikan ke data awal dokumen">
                             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
@@ -733,12 +726,6 @@
                                 <option value="">-- Belum ada arsip --</option>
                             </select>
                         </div>
-                        <div class="pt-4">
-                            <button type="button" onclick="saveCurrentDaySnapshot()" class="px-3.5 py-2 rounded-xl bg-leaf-600 hover:bg-leaf-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
-                                <i data-lucide="save" class="w-3.5 h-3.5"></i>
-                                <span>Simpan Rekap Hari Ini</span>
-                            </button>
-                        </div>
                     </div>
                 </div>
 
@@ -825,7 +812,6 @@
                 isApplyingRemote = false;
             }
 
-            // Cek otomatis jika data cloud masih dari tanggal kemarin
             performAutomaticDayRollover();
             renderAll();
             loadSavedQrisPreview();
@@ -852,7 +838,6 @@
                     await pushStateToSupabase();
                 }
 
-                // Dengarkan perubahan real-time dari perangkat lain (HP <-> Laptop)
                 supabaseClient
                     .channel('esteh-realtime-channel')
                     .on(
@@ -1144,7 +1129,7 @@
                     appState.logs = [];
                     appState.meta.lastActiveDate = today;
                     saveState();
-                    showToast(`Ganti hari otomatis: Laporan ${prevDate} (${formatRupiah(archived.totalRevenue)}) diarsipkan & kasir hari ini di-reset ke 0!`, 'success');
+                    showToast(`Ganti hari otomatis: Laporan ${prevDate} (${formatRupiah(archived.totalRevenue)}) masuk arsip & kasir hari ini dimulai dari 0!`, 'success');
                 } else {
                     appState.meta.lastActiveDate = today;
                     saveState();
@@ -1162,14 +1147,6 @@
             if (hasSales) {
                 archiveCurrentData(today, false);
             }
-        }
-
-        function saveCurrentDaySnapshot() {
-            const targetDate = appState.meta.lastActiveDate || getTodayFormatted();
-            const savedEntry = archiveCurrentData(targetDate, true);
-            saveState();
-            renderAll();
-            showToast(`Rekap tanggal ${savedEntry.dateFormatted} (${formatRupiah(savedEntry.totalRevenue)}) tersimpan ke Arsip!`, 'success');
         }
 
         function updateMeta(key, value) {
@@ -2124,36 +2101,8 @@
         }
 
         // ==========================================
-        // 8. MANUAL NEW DAY & RESET CONFIRMATIONS
+        // 8. RESET CONFIRMATION
         // ==========================================
-        function confirmNewDay() {
-            const prevDateLabel = appState.meta.lastActiveDate || getTodayFormatted();
-            const hasSales = appState.logs.length > 0 || appState.variants.some(v => (Number(v.sold) || 0) > 0);
-            document.getElementById('confirm-title').innerText = 'Arsipkan & Reset Kasir Sekarang?';
-            document.getElementById('confirm-message').innerText = hasSales
-                ? `Penjualan tanggal ${prevDateLabel} akan disimpan ke "Arsip Rekap Harian", lalu omzet & log pembeli dimulai dari 0 sambil mempertahankan sisa stok barang.`
-                : `Omzet harian dan log pembeli akan di-reset ke 0, sedangkan sisa stok barang tetap dipertahankan.`;
-            const okBtn = document.getElementById('confirm-ok-btn');
-            okBtn.onclick = function() {
-                if (hasSales) {
-                    archiveCurrentData(prevDateLabel, true);
-                }
-                appState.meta.date = getTodayFormatted();
-                appState.meta.lastActiveDate = getTodayFormatted();
-                appState.variants.forEach(v => {
-                    v.sold = 0;
-                    v.revenue = 0;
-                });
-                appState.logs = [];
-                saveState();
-                closeModal('confirm-modal');
-                renderAll();
-                showToast('Kasir berhasil di-reset ke 0 & data tersimpan di arsip!', 'success');
-            };
-            openModal('confirm-modal');
-            if (window.lucide) lucide.createIcons();
-        }
-
         function confirmResetData() {
             document.getElementById('confirm-title').innerText = 'Reset Semua Data Awal?';
             document.getElementById('confirm-message').innerText = 'Seluruh catatan penjualan dan stok akan dikembalikan ke pengaturan standar awal.';
@@ -2179,7 +2128,6 @@
             renderAll();
             await initSupabaseSync();
 
-            // Pantau pergantian hari otomatis tiap 30 detik (kalau tab dibiarkan buka lewat jam 00.00)
             setInterval(() => {
                 if (performAutomaticDayRollover()) {
                     renderAll();
