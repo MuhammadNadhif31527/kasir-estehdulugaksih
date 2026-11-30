@@ -277,7 +277,7 @@
                         <i data-lucide="calendar" class="w-4 h-4 text-amber-200"></i>
                         <div class="text-xs">
                             <span class="text-amber-200 block text-[10px] uppercase tracking-wider">Tanggal Otomatis</span>
-                            <span id="meta-date" class="font-bold text-white px-0.5">29/NOV/2026</span>
+                            <span id="meta-date" class="font-bold text-white px-0.5">30/NOV/2026</span>
                         </div>
                     </div>
 
@@ -295,13 +295,17 @@
 
                     <!-- Action Buttons -->
                     <div class="flex flex-wrap items-center gap-2 no-print">
-                        <button onclick="confirmNewDay()" class="p-2.5 bg-leaf-600 hover:bg-leaf-500 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition" title="Mulai catatan hari baru (stok sisa kemarin dipertahankan)">
+                        <button onclick="saveCurrentDaySnapshot()" class="p-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition" title="Simpan snapshot rekap hari ini ke arsip tanpa mereset kasir">
+                            <i data-lucide="bookmark-check" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Simpan Rekap</span>
+                        </button>
+                        <button onclick="confirmNewDay()" class="p-2.5 bg-leaf-600 hover:bg-leaf-500 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition" title="Arsipkan penjualan kemarin & mulai catatan hari baru">
                             <i data-lucide="sunrise" class="w-4 h-4"></i>
                             <span>Mulai Hari Baru</span>
                         </button>
                         <button onclick="openAccountModal()" class="p-2.5 bg-amber-400 hover:bg-amber-300 text-tea-950 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition" title="Ganti username dan password pemilik">
                             <i data-lucide="user-cog" class="w-4 h-4"></i>
-                            <span class="hidden sm:inline">Ganti Akun / Password</span>
+                            <span class="hidden sm:inline">Akun</span>
                         </button>
                         <button onclick="window.print()" class="p-2.5 bg-white text-tea-800 hover:bg-amber-50 rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-sm transition" title="Cetak atau Simpan PDF">
                             <i data-lucide="printer" class="w-4 h-4"></i>
@@ -309,7 +313,6 @@
                         </button>
                         <button onclick="lockScreen()" class="p-2.5 bg-slate-900/60 hover:bg-slate-900 text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-sm transition" title="Kunci layar kasir">
                             <i data-lucide="lock" class="w-4 h-4"></i>
-                            <span class="hidden md:inline">Kunci Layar</span>
                         </button>
                         <button onclick="confirmResetData()" class="p-2.5 bg-red-600/90 hover:bg-red-600 text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-sm transition" title="Kembalikan ke data awal dokumen">
                             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
@@ -326,8 +329,13 @@
                 </button>
                 <button id="tab-btn-inv" onclick="switchTab('inv')" class="px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm bg-white/15 hover:bg-white/25 text-white flex items-center gap-2 transition">
                     <i data-lucide="boxes" class="w-4 h-4"></i>
-                    <span>Manajemen Stok &amp; Inventaris Gudang</span>
+                    <span>Stok &amp; Inventaris Gudang</span>
                     <span id="inv-low-badge" class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-red-500 text-white">0</span>
+                </button>
+                <button id="tab-btn-archive" onclick="switchTab('archive')" class="px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm bg-white/15 hover:bg-white/25 text-white flex items-center gap-2 transition">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    <span>Arsip Rekap Harian</span>
+                    <span id="archive-count-badge" class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-amber-300 text-tea-950">0</span>
                 </button>
             </div>
         </div>
@@ -344,12 +352,12 @@
                 </div>
                 <div>
                     <p class="font-display font-bold text-sm">Hari Baru Terdeteksi (<span id="banner-today-date"></span>)!</p>
-                    <p class="text-xs text-amber-800 mt-0.5">Catatan penjualan kemarin masih tampil. Klik <b>Mulai Hari Baru</b> untuk me-reset omzet &amp; log pembeli menjadi 0 sambil mempertahankan sisa stok kemasan.</p>
+                    <p class="text-xs text-amber-800 mt-0.5">Catatan penjualan tanggal <b id="banner-prev-date">kemarin</b> masih tampil. Klik <b>Arsipkan &amp; Mulai Hari Baru</b> untuk menyimpan laporan kemarin ke menu <b>Arsip Rekap Harian</b> dan mulai omzet hari ini dari 0.</p>
                 </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <button onclick="dismissNewDayBanner()" class="px-3 py-2 rounded-xl text-xs font-semibold text-amber-800 hover:bg-amber-200/70 transition">Nanti Saja</button>
-                <button onclick="confirmNewDay()" class="px-4 py-2 rounded-xl text-xs font-bold bg-tea-700 hover:bg-tea-800 text-white shadow-sm transition">Mulai Hari Baru</button>
+                <button onclick="confirmNewDay()" class="px-4 py-2 rounded-xl text-xs font-bold bg-tea-700 hover:bg-tea-800 text-white shadow-sm transition">Arsipkan &amp; Mulai Hari Baru</button>
             </div>
         </div>
 
@@ -714,6 +722,51 @@
             </section>
         </div>
 
+        <!-- ========================================================== -->
+        <!-- VIEW 3: ARSIP REKAP HARIAN & PILIH TANGGAL                 -->
+        <!-- ========================================================== -->
+        <div id="view-archive" class="space-y-6 hidden">
+            <!-- Date Picker & Archive Selector Card -->
+            <section class="bg-white rounded-2xl border-2 border-tea-500/30 shadow-sm p-5 sm:p-6 no-print">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="flex items-start sm:items-center gap-3">
+                        <span class="w-10 h-10 rounded-xl bg-tea-800 text-white flex items-center justify-center shrink-0 shadow-sm">
+                            <i data-lucide="calendar-search" class="w-5 h-5"></i>
+                        </span>
+                        <div>
+                            <h2 class="font-display font-bold text-lg text-slate-900">Arsip Rekap Harian &amp; Pilih Tanggal</h2>
+                            <p class="text-xs text-slate-500">Lihat ulang omzet, rincian varian terjual, dan daftar pembeli dari hari-hari sebelumnya</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <div>
+                            <label for="archive-date-picker" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Pilih Tanggal Kalender</label>
+                            <input type="date" id="archive-date-picker" onchange="handleArchiveDatePick(this.value)" class="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-tea-600 focus:bg-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="archive-select" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Atau Pilih Riwayat Tersimpan</label>
+                            <select id="archive-select" onchange="selectArchiveByIso(this.value)" class="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-tea-600 focus:bg-white focus:outline-none min-w-[200px]">
+                                <option value="">-- Belum ada arsip --</option>
+                            </select>
+                        </div>
+                        <div class="pt-4">
+                            <button type="button" onclick="saveCurrentDaySnapshot()" class="px-3.5 py-2 rounded-xl bg-leaf-600 hover:bg-leaf-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+                                <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                                <span>Arsipkan Data Aktif Sekarang</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Chips of Saved Dates -->
+                <div id="archive-quick-chips" class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2"></div>
+            </section>
+
+            <!-- Archive Detail Container -->
+            <div id="archive-detail-container" class="space-y-6"></div>
+        </div>
+
     </main>
 
     <script>
@@ -774,6 +827,9 @@
                 if (!Array.isArray(appState.inventoryLogs)) {
                     appState.inventoryLogs = [];
                 }
+                if (!Array.isArray(appState.dailyArchives)) {
+                    appState.dailyArchives = [];
+                }
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
 
                 if (payload.auth && payload.auth.username && payload.auth.password) {
@@ -782,6 +838,7 @@
                 if (typeof payload.qrisImg === 'string' && payload.qrisImg.length > 0) {
                     localStorage.setItem(QRIS_IMG_KEY, payload.qrisImg);
                 }
+                checkDateRollover();
                 renderAll();
                 loadSavedQrisPreview();
             } finally {
@@ -844,13 +901,43 @@
             password: '123456'
         };
 
+        const MONTHS_ID = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'];
+
         function getTodayFormatted() {
-            const months = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'];
             const now = new Date();
             const dd = String(now.getDate()).padStart(2, '0');
-            const mmm = months[now.getMonth()];
+            const mmm = MONTHS_ID[now.getMonth()];
             const yyyy = now.getFullYear();
             return `${dd}/${mmm}/${yyyy}`;
+        }
+
+        function getTodayIso() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function formattedToIso(formattedDate) {
+            if (!formattedDate) return getTodayIso();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(formattedDate)) return formattedDate;
+            const parts = String(formattedDate).trim().split('/');
+            if (parts.length === 3) {
+                const dd = parts[0].padStart(2, '0');
+                const mIdx = MONTHS_ID.indexOf(parts[1].toUpperCase());
+                const mm = mIdx >= 0 ? String(mIdx + 1).padStart(2, '0') : '01';
+                const yyyy = parts[2];
+                return `${yyyy}-${mm}-${dd}`;
+            }
+            return getTodayIso();
+        }
+
+        function isoToFormatted(isoDate) {
+            if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || getTodayFormatted();
+            const [yyyy, mm, dd] = isoDate.split('-');
+            const mIdx = Math.max(0, Math.min(11, parseInt(mm, 10) - 1));
+            return `${dd}/${MONTHS_ID[mIdx]}/${yyyy}`;
         }
 
         const DEFAULT_STATE = {
@@ -867,6 +954,7 @@
                 { id: 'var-blackcurrant', name: 'Blackcurrant', packaging: 'cup', initial: 'Per-Bubuk (cukup)', sold: 0, remaining: 5, revenue: 0 }
             ],
             logs: [],
+            dailyArchives: [],
             inventory: [
                 { id: 'inv-gula', name: 'Gula Pasir', category: 'Bahan Baku', stock: 3, unit: 'kg', minStock: 1, buyPrice: 17500, portionPerUnit: 0, linkedVarId: '' },
                 { id: 'inv-galon', name: 'Air Galon', category: 'Bahan Baku', stock: 2, unit: 'galon', minStock: 1, buyPrice: 6000, portionPerUnit: 50, linkedVarId: '' },
@@ -886,6 +974,7 @@
         let appState = loadState();
         let pendingQrisOrder = null;
         let currentTab = 'pos';
+        let selectedArchiveIso = '';
 
         function loadState() {
             try {
@@ -898,6 +987,9 @@
                         }
                         if (!Array.isArray(parsed.inventoryLogs)) {
                             parsed.inventoryLogs = [];
+                        }
+                        if (!Array.isArray(parsed.dailyArchives)) {
+                            parsed.dailyArchives = [];
                         }
                         return parsed;
                     }
@@ -978,7 +1070,7 @@
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 2600);
+            }, 2800);
         }
 
         function openModal(id) {
@@ -996,15 +1088,19 @@
         }
 
         // ==========================================
-        // 3. META & DATE HANDLERS
+        // 3. META, DATE & ARCHIVE SNAPSHOT HANDLERS
         // ==========================================
         function checkDateRollover() {
             const today = getTodayFormatted();
             appState.meta.date = today;
             const banner = document.getElementById('new-day-banner');
             const bannerDate = document.getElementById('banner-today-date');
-            if (appState.meta.lastActiveDate && appState.meta.lastActiveDate !== today && appState.logs.length > 0) {
+            const bannerPrev = document.getElementById('banner-prev-date');
+
+            const hasUnsavedSales = appState.logs.length > 0 || appState.variants.some(v => (Number(v.sold) || 0) > 0);
+            if (appState.meta.lastActiveDate && appState.meta.lastActiveDate !== today && hasUnsavedSales) {
                 if (bannerDate) bannerDate.innerText = today;
+                if (bannerPrev) bannerPrev.innerText = appState.meta.lastActiveDate;
                 if (banner) banner.classList.remove('hidden');
             } else {
                 appState.meta.lastActiveDate = today;
@@ -1015,8 +1111,67 @@
         function dismissNewDayBanner() {
             const banner = document.getElementById('new-day-banner');
             if (banner) banner.classList.add('hidden');
-            appState.meta.lastActiveDate = getTodayFormatted();
+        }
+
+        function archiveCurrentData(targetFormattedDate) {
+            if (!Array.isArray(appState.dailyArchives)) {
+                appState.dailyArchives = [];
+            }
+            const dateLabel = targetFormattedDate || appState.meta.lastActiveDate || getTodayFormatted();
+            const dateIso = formattedToIso(dateLabel);
+
+            let totalSold = 0;
+            let totalRevenue = 0;
+            appState.variants.forEach(v => {
+                totalSold += Number(v.sold) || 0;
+                totalRevenue += Number(v.revenue) || 0;
+            });
+
+            let cashTotal = 0;
+            let qrisTotal = 0;
+            appState.logs.forEach(tx => {
+                const amt = Number(tx.totalPay) || 0;
+                if (tx.method === 'QRIS') qrisTotal += amt;
+                else cashTotal += amt;
+            });
+
+            // Jika omzet log 0 tapi tabel varian diisi manual, masukkan ke cashTotal
+            if (cashTotal === 0 && qrisTotal === 0 && totalRevenue > 0) {
+                cashTotal = totalRevenue;
+            }
+
+            const entry = {
+                dateIso: dateIso,
+                dateFormatted: dateLabel,
+                savedAt: `${getTodayFormatted()} ${getCurrentTimeStr()}`,
+                totalSold: totalSold,
+                totalRevenue: totalRevenue,
+                cashTotal: cashTotal,
+                qrisTotal: qrisTotal,
+                txCount: appState.logs.length,
+                variants: JSON.parse(JSON.stringify(appState.variants)),
+                logs: JSON.parse(JSON.stringify(appState.logs))
+            };
+
+            const existingIdx = appState.dailyArchives.findIndex(a => a.dateIso === dateIso);
+            if (existingIdx >= 0) {
+                appState.dailyArchives[existingIdx] = entry;
+            } else {
+                appState.dailyArchives.push(entry);
+            }
+
+            // Urutkan terbaru di atas
+            appState.dailyArchives.sort((a, b) => b.dateIso.localeCompare(a.dateIso));
+            selectedArchiveIso = dateIso;
+            return entry;
+        }
+
+        function saveCurrentDaySnapshot() {
+            const targetDate = appState.meta.lastActiveDate || getTodayFormatted();
+            const savedEntry = archiveCurrentData(targetDate);
             saveState();
+            renderAll();
+            showToast(`Rekap tanggal ${savedEntry.dateFormatted} (${formatRupiah(savedEntry.totalRevenue)}) tersimpan ke Arsip!`, 'success');
         }
 
         function updateMeta(key, value) {
@@ -1373,6 +1528,7 @@
             renderLogsTable();
             renderSummaryCards();
             renderInventorySection();
+            renderArchiveSection();
             updatePreviewTotal();
             if (window.lucide) {
                 lucide.createIcons();
@@ -1386,21 +1542,25 @@
             currentTab = tab;
             const posView = document.getElementById('view-pos');
             const invView = document.getElementById('view-inv');
+            const archView = document.getElementById('view-archive');
+
             const posBtn = document.getElementById('tab-btn-pos');
             const invBtn = document.getElementById('tab-btn-inv');
+            const archBtn = document.getElementById('tab-btn-archive');
 
-            if (tab === 'pos') {
-                if (posView) posView.classList.remove('hidden');
-                if (invView) invView.classList.add('hidden');
-                if (posBtn) posBtn.className = 'px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm bg-white text-tea-900 shadow-sm flex items-center gap-2 transition';
-                if (invBtn) invBtn.className = 'px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm bg-white/15 hover:bg-white/25 text-white flex items-center gap-2 transition';
-            } else {
-                if (posView) posView.classList.add('hidden');
-                if (invView) invView.classList.remove('hidden');
-                if (invBtn) invBtn.className = 'px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm bg-white text-tea-900 shadow-sm flex items-center gap-2 transition';
-                if (posBtn) posBtn.className = 'px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm bg-white/15 hover:bg-white/25 text-white flex items-center gap-2 transition';
-                renderInventorySection();
-            }
+            const activeClass = 'px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm bg-white text-tea-900 shadow-sm flex items-center gap-2 transition';
+            const inactiveClass = 'px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm bg-white/15 hover:bg-white/25 text-white flex items-center gap-2 transition';
+
+            if (posView) posView.classList.toggle('hidden', tab !== 'pos');
+            if (invView) invView.classList.toggle('hidden', tab !== 'inv');
+            if (archView) archView.classList.toggle('hidden', tab !== 'archive');
+
+            if (posBtn) posBtn.className = tab === 'pos' ? activeClass : inactiveClass;
+            if (invBtn) invBtn.className = tab === 'inv' ? activeClass : inactiveClass;
+            if (archBtn) archBtn.className = tab === 'archive' ? activeClass : inactiveClass;
+
+            if (tab === 'inv') renderInventorySection();
+            if (tab === 'archive') renderArchiveSection();
             if (window.lucide) lucide.createIcons();
         }
 
@@ -1615,6 +1775,216 @@
         }
 
         // ==========================================
+        // 5B. DAILY ARCHIVE & DATE PICKER VIEW
+        // ==========================================
+        function handleArchiveDatePick(isoVal) {
+            if (!isoVal) return;
+            selectedArchiveIso = isoVal;
+            renderArchiveSection();
+        }
+
+        function selectArchiveByIso(isoVal) {
+            if (!isoVal) return;
+            selectedArchiveIso = isoVal;
+            const picker = document.getElementById('archive-date-picker');
+            if (picker) picker.value = isoVal;
+            renderArchiveSection();
+        }
+
+        function deleteArchiveEntry(isoVal) {
+            document.getElementById('confirm-title').innerText = 'Hapus Arsip Tanggal Ini?';
+            document.getElementById('confirm-message').innerText = `Data rekap penjualan tanggal ${isoToFormatted(isoVal)} akan dihapus permanen dari arsip.`;
+            const okBtn = document.getElementById('confirm-ok-btn');
+            okBtn.onclick = function() {
+                appState.dailyArchives = appState.dailyArchives.filter(a => a.dateIso !== isoVal);
+                if (selectedArchiveIso === isoVal) {
+                    selectedArchiveIso = appState.dailyArchives.length > 0 ? appState.dailyArchives[0].dateIso : '';
+                }
+                saveState();
+                closeModal('confirm-modal');
+                renderAll();
+                showToast('Arsip tanggal dihapus.', 'info');
+            };
+            openModal('confirm-modal');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderArchiveSection() {
+            const archives = Array.isArray(appState.dailyArchives) ? appState.dailyArchives : [];
+            const badge = document.getElementById('archive-count-badge');
+            const picker = document.getElementById('archive-date-picker');
+            const selectEl = document.getElementById('archive-select');
+            const chipsEl = document.getElementById('archive-quick-chips');
+            const detailEl = document.getElementById('archive-detail-container');
+
+            if (badge) {
+                badge.innerText = archives.length;
+                badge.classList.toggle('hidden', archives.length === 0);
+            }
+
+            if (!selectedArchiveIso) {
+                selectedArchiveIso = archives.length > 0 ? archives[0].dateIso : formattedToIso(appState.meta.lastActiveDate || getTodayFormatted());
+            }
+
+            if (picker && selectedArchiveIso) {
+                picker.value = selectedArchiveIso;
+            }
+
+            if (selectEl) {
+                if (archives.length === 0) {
+                    selectEl.innerHTML = '<option value="">-- Belum ada riwayat tersimpan --</option>';
+                } else {
+                    selectEl.innerHTML = archives.map(a =>
+                        `<option value="${escapeHtml(a.dateIso)}" ${a.dateIso === selectedArchiveIso ? 'selected' : ''}>${escapeHtml(a.dateFormatted)} — ${formatRupiah(a.totalRevenue)} (${a.totalSold} Cup)</option>`
+                    ).join('');
+                }
+            }
+
+            if (chipsEl) {
+                if (archives.length === 0) {
+                    chipsEl.innerHTML = '<span class="text-xs text-slate-400">Belum ada tanggal yang diarsipkan. Klik <b>Simpan Rekap</b> atau <b>Mulai Hari Baru</b> untuk menyimpan laporan harian.</span>';
+                } else {
+                    chipsEl.innerHTML = '<span class="text-[11px] font-bold text-slate-500 mr-1">Riwayat Tersimpan:</span>' + archives.slice(0, 10).map(a => {
+                        const isActive = a.dateIso === selectedArchiveIso;
+                        return `
+                            <button type="button" onclick="selectArchiveByIso('${escapeHtml(a.dateIso)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition border ${isActive ? 'bg-tea-800 text-white border-tea-800 shadow-sm' : 'bg-amber-50 hover:bg-amber-100 text-tea-900 border-amber-200'}">
+                                ${escapeHtml(a.dateFormatted)} • ${formatRupiah(a.totalRevenue)}
+                            </button>
+                        `;
+                    }).join('');
+                }
+            }
+
+            if (!detailEl) return;
+
+            const record = archives.find(a => a.dateIso === selectedArchiveIso);
+            if (!record) {
+                detailEl.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-sm">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-tea-700 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="calendar-x-2" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-base text-slate-900">Tidak Ada Arsip untuk Tanggal ${escapeHtml(isoToFormatted(selectedArchiveIso))}</h3>
+                        <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                            Pilih tanggal lain pada kalender di atas, atau klik <b>Arsipkan Data Aktif Sekarang</b> jika catatan penjualan yang masih tampil di tab Kasir adalah milik tanggal tersebut.
+                        </p>
+                    </div>
+                `;
+                if (window.lucide) lucide.createIcons();
+                return;
+            }
+
+            const variantRowsHtml = (record.variants || []).map(v => `
+                <tr class="hover:bg-slate-50/80">
+                    <td class="py-2.5 px-4 font-bold text-slate-800">${escapeHtml(v.name)}</td>
+                    <td class="py-2.5 px-4 text-center text-xs text-slate-600">${escapeHtml(v.packaging)}</td>
+                    <td class="py-2.5 px-4 text-center font-bold text-tea-700">${Number(v.sold) || 0}</td>
+                    <td class="py-2.5 px-4 text-center text-slate-700">${escapeHtml(v.remaining)}</td>
+                    <td class="py-2.5 px-4 text-right font-bold text-leaf-700">${formatRupiah(v.revenue)}</td>
+                </tr>
+            `).join('');
+
+            const logRowsHtml = (record.logs && record.logs.length > 0)
+                ? record.logs.map((tx, idx) => {
+                    const isQris = tx.method === 'QRIS';
+                    return `
+                        <tr class="hover:bg-slate-50/80">
+                            <td class="py-2.5 px-4 text-center font-bold text-slate-500">${idx + 1}</td>
+                            <td class="py-2.5 px-4 font-medium text-slate-800">${escapeHtml(tx.customer)}</td>
+                            <td class="py-2.5 px-4 font-semibold text-tea-800">${escapeHtml(tx.variantName)}</td>
+                            <td class="py-2.5 px-4 text-center font-bold text-slate-900">${tx.qty}</td>
+                            <td class="py-2.5 px-4 text-right font-bold text-leaf-700">${formatRupiah(tx.totalPay)}</td>
+                            <td class="py-2.5 px-4 text-center">
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${isQris ? 'bg-blue-100 text-blue-800' : 'bg-leaf-100 text-leaf-800'}">
+                                    ${escapeHtml(tx.method)}
+                                </span>
+                            </td>
+                        </tr>
+                    `;
+                }).join('')
+                : `<tr><td colspan="6" class="py-6 px-4 text-center text-xs text-slate-400">Tidak ada rincian log pembeli per transaksi pada tanggal ini.</td></tr>`;
+
+            detailEl.innerHTML = `
+                <!-- Header Banner Tanggal Terpilih -->
+                <div class="bg-white rounded-2xl border border-amber-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-tea-100 text-tea-800">Laporan Tersimpan</span>
+                        <h3 class="font-display font-extrabold text-xl text-slate-900 mt-1">Rekap Penjualan: ${escapeHtml(record.dateFormatted)}</h3>
+                        <p class="text-xs text-slate-500">Terakhir diarsipkan pada: ${escapeHtml(record.savedAt || '-')}</p>
+                    </div>
+                    <button type="button" onclick="deleteArchiveEntry('${escapeHtml(record.dateIso)}')" class="no-print self-start sm:self-auto px-3 py-2 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 flex items-center gap-1.5 transition">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Hapus Arsip Ini</span>
+                    </button>
+                </div>
+
+                <!-- Summary Cards Arsip -->
+                <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-white rounded-2xl p-4 border border-amber-100 shadow-sm">
+                        <p class="text-xs font-medium text-slate-500">Total Omzet</p>
+                        <p class="font-display font-extrabold text-xl sm:text-2xl text-leaf-700 mt-0.5">${formatRupiah(record.totalRevenue)}</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-amber-100 shadow-sm">
+                        <p class="text-xs font-medium text-slate-500">Total Cup Terjual</p>
+                        <p class="font-display font-extrabold text-xl sm:text-2xl text-slate-900 mt-0.5">${record.totalSold} Cup</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-amber-100 shadow-sm">
+                        <p class="text-xs font-medium text-slate-500">Uang Tunai (Cash)</p>
+                        <p class="font-display font-extrabold text-xl sm:text-2xl text-tea-800 mt-0.5">${formatRupiah(record.cashTotal)}</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-amber-100 shadow-sm">
+                        <p class="text-xs font-medium text-slate-500">Pembayaran QRIS</p>
+                        <p class="font-display font-extrabold text-xl sm:text-2xl text-blue-700 mt-0.5">${formatRupiah(record.qrisTotal)}</p>
+                    </div>
+                </section>
+
+                <!-- Tabel Rekap Varian Arsip -->
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200">
+                        <h4 class="font-display font-bold text-sm text-slate-900">RINGKASAN PENJUALAN PER VARIAN (${escapeHtml(record.dateFormatted)})</h4>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-tea-800 text-white text-xs uppercase tracking-wider">
+                                    <th class="py-2.5 px-4 font-semibold">Varian Rasa</th>
+                                    <th class="py-2.5 px-4 font-semibold text-center">Kemasan</th>
+                                    <th class="py-2.5 px-4 font-semibold text-center">Terjual</th>
+                                    <th class="py-2.5 px-4 font-semibold text-center">Sisa Stok Akhir</th>
+                                    <th class="py-2.5 px-4 font-semibold text-right">Uang Masuk (Rp)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 text-sm">${variantRowsHtml}</tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Tabel Log Transaksi Arsip -->
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+                        <h4 class="font-display font-bold text-sm text-slate-900">RIWAYAT TRANSAKSI PEMBELI (${record.txCount || (record.logs ? record.logs.length : 0)} Transaksi)</h4>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-2.5 px-4 font-semibold text-center w-14">No</th>
+                                    <th class="py-2.5 px-4 font-semibold">Jam / Nama Pembeli</th>
+                                    <th class="py-2.5 px-4 font-semibold">Varian &amp; Kemasan</th>
+                                    <th class="py-2.5 px-4 font-semibold text-center">Jumlah</th>
+                                    <th class="py-2.5 px-4 font-semibold text-right">Total Bayar</th>
+                                    <th class="py-2.5 px-4 font-semibold text-center">Metode</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 text-sm">${logRowsHtml}</tbody>
+                        </table>
+                    </div>
+                </section>
+            `;
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // ==========================================
         // 6. AUTHENTICATION & LOCK SCREEN
         // ==========================================
         function getAuthCredentials() {
@@ -1752,10 +2122,17 @@
         // 8. NEW DAY & RESET CONFIRMATIONS
         // ==========================================
         function confirmNewDay() {
-            document.getElementById('confirm-title').innerText = 'Mulai Hari Baru?';
-            document.getElementById('confirm-message').innerText = 'Omzet harian dan log pembeli hari ini akan di-reset ke 0 untuk tanggal baru, sedangkan sisa stok barang tetap dipertahankan.';
+            const prevDateLabel = appState.meta.lastActiveDate || getTodayFormatted();
+            const hasSales = appState.logs.length > 0 || appState.variants.some(v => (Number(v.sold) || 0) > 0);
+            document.getElementById('confirm-title').innerText = 'Arsipkan & Mulai Hari Baru?';
+            document.getElementById('confirm-message').innerText = hasSales
+                ? `Penjualan tanggal ${prevDateLabel} akan otomatis disimpan ke menu "Arsip Rekap Harian", lalu omzet & log pembeli hari ini (${getTodayFormatted()}) dimulai dari 0 sambil mempertahankan sisa stok barang.`
+                : `Omzet harian dan log pembeli akan di-reset ke 0 untuk tanggal ${getTodayFormatted()}, sedangkan sisa stok barang tetap dipertahankan.`;
             const okBtn = document.getElementById('confirm-ok-btn');
             okBtn.onclick = function() {
+                if (hasSales) {
+                    archiveCurrentData(prevDateLabel);
+                }
                 appState.meta.date = getTodayFormatted();
                 appState.meta.lastActiveDate = getTodayFormatted();
                 appState.variants.forEach(v => {
@@ -1767,7 +2144,7 @@
                 closeModal('confirm-modal');
                 document.getElementById('new-day-banner').classList.add('hidden');
                 renderAll();
-                showToast('Siap jualan! Catatan hari baru dimulai.', 'success');
+                showToast(hasSales ? `Data ${prevDateLabel} diarsipkan! Siap jualan hari ini.` : 'Siap jualan! Catatan hari baru dimulai.', 'success');
             };
             openModal('confirm-modal');
             if (window.lucide) lucide.createIcons();
