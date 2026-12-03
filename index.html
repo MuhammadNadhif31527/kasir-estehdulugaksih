@@ -181,6 +181,72 @@
         </div>
     </div>
 
+    <!-- Modal: Riwayat Harga Belanja per Barang -->
+    <div id="price-history-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 items-center justify-center p-4 no-print hidden">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-tea-100 text-tea-800 flex items-center justify-center">
+                        <i data-lucide="receipt" class="w-4 h-4"></i>
+                    </span>
+                    <div>
+                        <h3 id="ph-modal-title" class="font-display font-bold text-base text-slate-900">Riwayat Harga Belanja</h3>
+                        <p id="ph-modal-subtitle" class="text-[11px] text-slate-500">Catatan harga kulakan dari waktu ke waktu</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('price-history-modal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="ph-modal-body" class="max-h-80 overflow-y-auto border border-slate-200 rounded-2xl divide-y divide-slate-200 text-xs"></div>
+
+            <div class="mt-4 flex justify-end">
+                <button type="button" onclick="closeModal('price-history-modal')" class="py-2.5 px-5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Sesuaikan Saldo Kas Manual -->
+    <div id="cash-adjust-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 items-center justify-center p-4 no-print hidden">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-leaf-100 text-leaf-800 flex items-center justify-center">
+                        <i data-lucide="landmark" class="w-4 h-4"></i>
+                    </span>
+                    <h3 class="font-display font-bold text-base text-slate-900">Sesuaikan Saldo Kas Berjalan</h3>
+                </div>
+                <button onclick="closeModal('cash-adjust-modal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-4 leading-relaxed">
+                Gunakan ini untuk mengisi modal awal kas, mencocokkan uang fisik di laci/dompet, atau mencatat penarikan/setoran uang pribadi.
+            </p>
+            <form onsubmit="handleCashBalanceAdjust(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Saldo Tunai (Cash di Laci / Dompet)</label>
+                    <input type="number" id="adj-cash-input" min="0" step="100" required="" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-900 focus:bg-white focus:border-tea-600 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Saldo Non-Tunai (QRIS / E-Wallet)</label>
+                    <input type="number" id="adj-qris-input" min="0" step="100" required="" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-900 focus:bg-white focus:border-tea-600 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Penyesuaian (Opsional)</label>
+                    <input type="text" id="adj-note-input" placeholder="Contoh: Modal awal / Ambil uang kembalian / Tarik profit" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs text-slate-900 focus:bg-white focus:border-tea-600 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('cash-adjust-modal')" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                    <button type="submit" class="py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-leaf-600 hover:bg-leaf-700 shadow-sm transition">Simpan Saldo Kas</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Modal: Ganti Akun / Password -->
     <div id="account-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 items-center justify-center p-4 no-print hidden">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
@@ -277,7 +343,7 @@
                         <i data-lucide="calendar" class="w-4 h-4 text-amber-200"></i>
                         <div class="text-xs">
                             <span class="text-amber-200 block text-[10px] uppercase tracking-wider">Tanggal Otomatis</span>
-                            <span id="meta-date" class="font-bold text-white px-0.5">30/NOV/2026</span>
+                            <span id="meta-date" class="font-bold text-white px-0.5">03/DES/2026</span>
                         </div>
                     </div>
 
@@ -322,7 +388,7 @@
                 </button>
                 <button id="tab-btn-inv" onclick="switchTab('inv')" class="px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm bg-white/15 hover:bg-white/25 text-white flex items-center gap-2 transition">
                     <i data-lucide="boxes" class="w-4 h-4"></i>
-                    <span>Stok &amp; Inventaris Gudang</span>
+                    <span>Stok, Belanja &amp; Saldo Kas</span>
                     <span id="inv-low-badge" class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-red-500 text-white">0</span>
                 </button>
                 <button id="tab-btn-archive" onclick="switchTab('archive')" class="px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm bg-white/15 hover:bg-white/25 text-white flex items-center gap-2 transition">
@@ -348,7 +414,7 @@
                     <i data-lucide="shopping-bag" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <p class="text-xs font-medium text-slate-500">Total Cup Terjual</p>
+                    <p class="text-xs font-medium text-slate-500">Terjual Hari Ini</p>
                     <p id="stat-total-sold" class="font-display font-extrabold text-xl sm:text-2xl text-slate-900">0 Cup</p>
                 </div>
             </div>
@@ -358,8 +424,22 @@
                     <i data-lucide="wallet" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <p class="text-xs font-medium text-slate-500">Total Uang Masuk</p>
+                    <p class="text-xs font-medium text-slate-500">Omzet Hari Ini</p>
                     <p id="stat-total-revenue" class="font-display font-extrabold text-xl sm:text-2xl text-leaf-700">Rp 0</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm flex items-center gap-3.5 cursor-pointer hover:border-tea-500 transition" onclick="openCashAdjustModal()" title="Klik untuk atur / cocokkan saldo kas">
+                <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <i data-lucide="landmark" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs font-medium text-slate-500 flex items-center gap-1">
+                        <span>Total Saldo Kas</span>
+                        <i data-lucide="pencil" class="w-3 h-3 text-slate-400"></i>
+                    </p>
+                    <p id="stat-running-kas" class="font-display font-extrabold text-lg sm:text-xl text-emerald-800 truncate">Rp 0</p>
+                    <p id="stat-running-kas-sub" class="text-[10px] font-semibold text-slate-500 truncate">Cash: Rp 0 • QRIS: Rp 0</p>
                 </div>
             </div>
 
@@ -370,16 +450,6 @@
                 <div>
                     <p class="text-xs font-medium text-slate-500">Sisa Gelas Cup</p>
                     <p id="stat-cup-left" class="font-display font-extrabold text-xl sm:text-2xl text-slate-900">50</p>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-2xl p-4 border border-amber-100 shadow-sm flex items-center gap-3.5">
-                <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                    <i data-lucide="users" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <p class="text-xs font-medium text-slate-500">Jumlah Transaksi</p>
-                    <p id="stat-tx-count" class="font-display font-extrabold text-xl sm:text-2xl text-slate-900">0</p>
                 </div>
             </div>
         </section>
@@ -393,7 +463,7 @@
                     </span>
                     <div>
                         <h2 class="font-display font-bold text-lg text-slate-900">Kasir Cepat — Catat Pembeli Masuk</h2>
-                        <p class="text-xs text-slate-500">Otomatis menambah omzet, mengurangi stok kemasan &amp; sinkron ke HP/Laptop</p>
+                        <p class="text-xs text-slate-500">Otomatis menambah omzet harian, saldo kas berjalan &amp; sinkron ke HP/Laptop</p>
                     </div>
                 </div>
                 <div class="text-xs font-semibold text-tea-700 bg-tea-50 px-3 py-1.5 rounded-lg border border-tea-200 self-start sm:self-auto">
@@ -447,7 +517,7 @@
                 </div>
 
                 <div class="sm:col-span-2 lg:col-span-12 pt-1 border-t border-slate-100 flex flex-wrap items-center gap-4 text-xs text-slate-600">
-                    <span class="font-semibold text-slate-700">Potong otomatis dari stok inventaris:</span>
+                    <span class="font-semibold text-slate-700">Potong otomatis dari stok inventaris <span class="text-slate-400 font-normal">(opsional)</span>:</span>
                     <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
                         <input type="checkbox" id="deduct-cup" checked="" class="rounded text-tea-600 focus:ring-tea-500 w-4 h-4">
                         <span>Gelas Cup + Tutup</span>
@@ -510,12 +580,12 @@
                     <span class="w-7 h-7 rounded-lg bg-tea-800 text-white font-display font-bold text-xs flex items-center justify-center">2</span>
                     <div>
                         <h3 class="font-display font-bold text-base text-slate-900">LOG PEMBELI MASUK (Isi Tiap Ada yang Beli)</h3>
-                        <p class="text-xs text-slate-500">Riwayat transaksi pembeli hari ini secara berurutan</p>
+                        <p class="text-xs text-slate-500">Riwayat transaksi pembeli hari ini secara berurutan (<b id="stat-tx-count">0</b> transaksi)</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-3 text-xs">
-                    <span class="px-2.5 py-1 rounded-lg bg-leaf-100 text-leaf-800 font-semibold">Cash: <b id="summary-cash">Rp 0</b></span>
-                    <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 font-semibold">QRIS: <b id="summary-qris">Rp 0</b></span>
+                    <span class="px-2.5 py-1 rounded-lg bg-leaf-100 text-leaf-800 font-semibold">Cash Hari Ini: <b id="summary-cash">Rp 0</b></span>
+                    <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 font-semibold">QRIS Hari Ini: <b id="summary-qris">Rp 0</b></span>
                 </div>
             </div>
 
@@ -539,9 +609,39 @@
         </div>
 
         <!-- ========================================================== -->
-        <!-- VIEW 2: MANAJEMEN STOK BARANG & INVENTARIS GUDANG          -->
+        <!-- VIEW 2: MANAJEMEN STOK BARANG, HARGA BELI & SALDO KAS      -->
         <!-- ========================================================== -->
         <div id="view-inv" class="space-y-6 hidden">
+            <!-- Running Cash Balance Banner & Quick Adjust -->
+            <section class="bg-gradient-to-r from-emerald-800 via-leaf-800 to-tea-800 rounded-2xl p-5 text-white shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20 text-amber-200">
+                            Dompet &amp; Laci Kas Berjalan
+                        </span>
+                        <span class="text-[11px] text-emerald-100">• Tidak ter-reset saat ganti hari</span>
+                    </div>
+                    <div class="mt-2 flex flex-wrap items-baseline gap-x-6 gap-y-1">
+                        <div>
+                            <span class="text-xs text-emerald-200 block">Total Saldo Kas Saat Ini</span>
+                            <span id="inv-kas-total" class="font-display font-extrabold text-2xl sm:text-3xl text-white">Rp 0</span>
+                        </div>
+                        <div class="border-l border-white/25 pl-4">
+                            <span class="text-[11px] text-emerald-200 block">Uang Tunai (Cash)</span>
+                            <span id="inv-kas-cash" class="font-display font-bold text-base sm:text-lg text-amber-200">Rp 0</span>
+                        </div>
+                        <div class="border-l border-white/25 pl-4">
+                            <span class="text-[11px] text-emerald-200 block">Saldo QRIS / E-Wallet</span>
+                            <span id="inv-kas-qris" class="font-display font-bold text-base sm:text-lg text-sky-200">Rp 0</span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" onclick="openCashAdjustModal()" class="no-print self-start lg:self-auto px-4 py-2.5 rounded-xl bg-white text-emerald-900 hover:bg-amber-50 font-display font-bold text-xs shadow-sm flex items-center gap-2 transition">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    <span>Sesuaikan / Isi Modal Kas</span>
+                </button>
+            </section>
+
             <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <div class="bg-white rounded-2xl p-4 border border-amber-100 shadow-sm flex items-center gap-3.5">
                     <div class="w-11 h-11 rounded-xl bg-tea-100 text-tea-700 flex items-center justify-center shrink-0">
@@ -584,7 +684,7 @@
                 </div>
             </section>
 
-            <!-- Quick Inventory Movement Form -->
+            <!-- Quick Inventory Movement & Purchase Price Recorder Form -->
             <section class="bg-white rounded-2xl border-2 border-tea-500/30 shadow-sm p-5 sm:p-6 no-print">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <div class="flex items-center gap-2.5">
@@ -592,8 +692,8 @@
                             <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
                         </span>
                         <div>
-                            <h2 class="font-display font-bold text-lg text-slate-900">Catat Mutasi Barang (Belanja Masuk / Keluar ke Lapak)</h2>
-                            <p class="text-xs text-slate-500">Catat stok baru dari toko atau pindahkan stok gudang ke meja kasir harian</p>
+                            <h2 class="font-display font-bold text-lg text-slate-900">Catat Belanja Stok / Mutasi Barang</h2>
+                            <p class="text-xs text-slate-500">Otomatis mencatat riwayat harga beli per barang &amp; memotong saldo kas jika dibayar dari kas</p>
                         </div>
                     </div>
                 </div>
@@ -601,12 +701,12 @@
                 <form onsubmit="handleInventoryMovement(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
                     <div class="lg:col-span-4">
                         <label for="inv-move-item" class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Barang Inventaris</label>
-                        <select id="inv-move-item" required="" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-tea-600 focus:bg-white focus:outline-none"></select>
+                        <select id="inv-move-item" onchange="prefillPurchasePriceHint()" required="" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-tea-600 focus:bg-white focus:outline-none"></select>
                     </div>
 
                     <div class="lg:col-span-3">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jenis Aktivitas</label>
-                        <select id="inv-move-type" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-tea-600 focus:bg-white focus:outline-none">
+                        <label for="inv-move-type" class="block text-xs font-semibold text-slate-700 mb-1.5">Jenis Aktivitas</label>
+                        <select id="inv-move-type" onchange="togglePurchaseFields()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-tea-600 focus:bg-white focus:outline-none">
                             <option value="in">+ Barang Masuk (Kulakan / Beli Baru)</option>
                             <option value="out">- Terpakai / Keluar Jualan</option>
                             <option value="to-lapak">→ Buka Stok Baru ke Menu Kasir</option>
@@ -615,7 +715,7 @@
 
                     <div class="lg:col-span-2">
                         <label for="inv-move-qty" class="block text-xs font-semibold text-slate-700 mb-1.5">Jumlah</label>
-                        <input type="number" id="inv-move-qty" value="1" min="0.1" step="any" required="" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-center text-sm font-bold text-slate-900 focus:border-tea-600 focus:outline-none">
+                        <input type="number" id="inv-move-qty" value="1" min="0.1" step="any" oninput="updateUnitBuyPricePreview()" required="" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-center text-sm font-bold text-slate-900 focus:border-tea-600 focus:outline-none">
                     </div>
 
                     <div class="lg:col-span-3">
@@ -623,6 +723,31 @@
                             <i data-lucide="check-circle" class="w-4 h-4"></i>
                             <span>Simpan Mutasi</span>
                         </button>
+                    </div>
+
+                    <!-- Purchase Cost & Cash Deduction Row (Shown when type === 'in') -->
+                    <div id="inv-purchase-fields" class="sm:col-span-2 lg:col-span-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 pt-2 border-t border-slate-100">
+                        <div class="lg:col-span-4">
+                            <label for="inv-move-total-cost" class="block text-xs font-semibold text-slate-700 mb-1">
+                                Total Harga Belanja (Rp) <span class="text-slate-400 font-normal">(Isi 0 jika belum tahu)</span>
+                            </label>
+                            <input type="number" id="inv-move-total-cost" min="0" step="100" placeholder="Contoh: 35000" oninput="updateUnitBuyPricePreview()" class="w-full rounded-xl border border-slate-300 bg-amber-50/40 px-3.5 py-2 text-sm font-bold text-slate-900 focus:border-tea-600 focus:bg-white focus:outline-none">
+                            <p id="inv-unit-cost-preview" class="text-[11px] font-semibold text-tea-700 mt-1">Harga satuan tercatat: -</p>
+                        </div>
+
+                        <div class="lg:col-span-4">
+                            <label for="inv-move-fund-source" class="block text-xs font-semibold text-slate-700 mb-1">Sumber Dana Pembayaran</label>
+                            <select id="inv-move-fund-source" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-tea-600 focus:bg-white focus:outline-none">
+                                <option value="cash">Potong Saldo Kas Tunai (Cash)</option>
+                                <option value="qris">Potong Saldo QRIS / E-Wallet</option>
+                                <option value="none">Uang Pribadi / Jangan Potong Saldo Kas</option>
+                            </select>
+                        </div>
+
+                        <div class="lg:col-span-4">
+                            <label for="inv-move-supplier" class="block text-xs font-semibold text-slate-700 mb-1">Toko / Tempat Beli <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                            <input type="text" id="inv-move-supplier" placeholder="Contoh: Toko Bahan Kue / Alfamart / Shopee" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs text-slate-900 focus:border-tea-600 focus:bg-white focus:outline-none">
+                        </div>
                     </div>
 
                     <div class="sm:col-span-2 lg:col-span-12">
@@ -639,8 +764,8 @@
                             <i data-lucide="warehouse" class="w-4 h-4"></i>
                         </span>
                         <div>
-                            <h3 class="font-display font-bold text-base text-slate-900">MASTER DATA STOK BARANG &amp; INVENTARIS</h3>
-                            <p class="text-xs text-slate-500">Semua bahan baku (Gula Pasir, Air Galon, Es Batu, Teh Poci, Bubuk) &amp; perlengkapan (Cup, Sedotan, Plastik T, Plastik Besar)</p>
+                            <h3 class="font-display font-bold text-base text-slate-900">MASTER DATA STOK BARANG &amp; RIWAYAT HARGA BELI</h3>
+                            <p class="text-xs text-slate-500">Klik tombol <b>Riwayat Harga</b> pada tiap baris untuk mengecek perbandingan harga belanja sebelumnya</p>
                         </div>
                     </div>
                     <button onclick="addInventoryRow()" class="no-print self-start sm:self-auto text-xs font-semibold text-tea-700 hover:text-tea-900 bg-tea-100/70 hover:bg-tea-100 px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition">
@@ -658,9 +783,9 @@
                                 <th class="py-3 px-4 font-semibold text-center bg-tea-900">Stok Tersedia</th>
                                 <th class="py-3 px-4 font-semibold text-center">Satuan</th>
                                 <th class="py-3 px-4 font-semibold text-center">Estimasi Porsi</th>
-                                <th class="py-3 px-4 font-semibold text-right">Harga Beli / Satuan</th>
+                                <th class="py-3 px-4 font-semibold text-right">Harga Beli Terakhir</th>
                                 <th class="py-3 px-4 font-semibold text-center">Status</th>
-                                <th class="py-3 px-3 font-semibold text-center w-12 no-print">Aksi</th>
+                                <th class="py-3 px-3 font-semibold text-center no-print">Riwayat &amp; Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="inventory-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
@@ -676,8 +801,8 @@
                             <i data-lucide="history" class="w-4 h-4"></i>
                         </span>
                         <div>
-                            <h3 class="font-display font-bold text-base text-slate-900">RIWAYAT KELUAR MASUK BARANG GUDANG</h3>
-                            <p class="text-xs text-slate-500">Catatan belanja stok baru dan pengiriman stok ke lapak harian</p>
+                            <h3 class="font-display font-bold text-base text-slate-900">RIWAYAT BELANJA STOK &amp; KELUAR MASUK BARANG</h3>
+                            <p class="text-xs text-slate-500">Catatan tanggal belanja, harga beli, sumber kas &amp; pengiriman stok ke lapak</p>
                         </div>
                     </div>
                 </div>
@@ -689,7 +814,8 @@
                                 <th class="py-2.5 px-4 font-semibold">Nama Barang</th>
                                 <th class="py-2.5 px-4 font-semibold text-center">Aktivitas</th>
                                 <th class="py-2.5 px-4 font-semibold text-center">Jumlah</th>
-                                <th class="py-2.5 px-4 font-semibold">Keterangan</th>
+                                <th class="py-2.5 px-4 font-semibold text-right">Total Belanja</th>
+                                <th class="py-2.5 px-4 font-semibold">Keterangan &amp; Toko</th>
                             </tr>
                         </thead>
                         <tbody id="inventory-logs-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
@@ -744,7 +870,7 @@
         // 0. SUPABASE CLOUD SYNC CONFIGURATION
         // ==========================================
         const SUPABASE_URL = 'https://ziugmhhqnurydpbzzwuz.supabase.co';
-        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InppdWdtaGhxbnVyeWRwYnp6d3V6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MzIzNDUsImV4cCI6MjExMTUwODM0NX0.Q0AtXWspKeJY-Zg_o2SBDoVavsnTSI1u3VuHqMdWrd0'
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InppdWdtaGhxbnVyeWRwYnp6d3V6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MzIzNDUsImV4cCI6MjExMTUwODM0NX0.Q0AtXWspKeJY-Zg_o2SBDoVavsnTSI1u3VuHqMdWrd0';
         const CLOUD_ROW_ID = 'esteh_main_store';
         const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
@@ -764,6 +890,44 @@
                 badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 flex items-center gap-1.5 shadow-sm';
                 badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-600"></span><span>Mode Lokal (Cek Internet/Tabel)</span>';
             }
+        }
+
+        function ensureStateDefaults(stateObj) {
+            if (!stateObj.meta) {
+                stateObj.meta = {
+                    brandName: 'ESTEH DULU GAK SIH',
+                    date: getTodayFormatted(),
+                    lastActiveDate: getTodayFormatted(),
+                    unitPrice: 5000
+                };
+            }
+            if (!stateObj.cashBalance || typeof stateObj.cashBalance !== 'object') {
+                let initCash = 0;
+                let initQris = 0;
+                if (Array.isArray(stateObj.logs)) {
+                    stateObj.logs.forEach(tx => {
+                        const amt = Number(tx.totalPay) || 0;
+                        if (tx.method === 'QRIS') initQris += amt;
+                        else initCash += amt;
+                    });
+                }
+                stateObj.cashBalance = { cash: initCash, qris: initQris };
+            }
+            if (!Array.isArray(stateObj.inventory)) {
+                stateObj.inventory = JSON.parse(JSON.stringify(DEFAULT_STATE.inventory));
+            }
+            stateObj.inventory.forEach(item => {
+                if (!Array.isArray(item.priceHistory)) {
+                    item.priceHistory = [];
+                }
+            });
+            if (!Array.isArray(stateObj.inventoryLogs)) {
+                stateObj.inventoryLogs = [];
+            }
+            if (!Array.isArray(stateObj.dailyArchives)) {
+                stateObj.dailyArchives = [];
+            }
+            return stateObj;
         }
 
         async function pushStateToSupabase() {
@@ -790,16 +954,7 @@
             if (!payload || !payload.appState) return;
             isApplyingRemote = true;
             try {
-                appState = payload.appState;
-                if (!Array.isArray(appState.inventory)) {
-                    appState.inventory = JSON.parse(JSON.stringify(DEFAULT_STATE.inventory));
-                }
-                if (!Array.isArray(appState.inventoryLogs)) {
-                    appState.inventoryLogs = [];
-                }
-                if (!Array.isArray(appState.dailyArchives)) {
-                    appState.dailyArchives = [];
-                }
+                appState = ensureStateDefaults(payload.appState);
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
 
                 if (payload.auth && payload.auth.username && payload.auth.password) {
@@ -917,6 +1072,10 @@
                 lastActiveDate: getTodayFormatted(),
                 unitPrice: 5000
             },
+            cashBalance: {
+                cash: 0,
+                qris: 0
+            },
             variants: [
                 { id: 'var-original', name: 'Es Teh Manis Original', packaging: 'cup', initial: 'Per-Poci / Termos', sold: 0, remaining: 10, revenue: 0 },
                 { id: 'var-leci', name: 'Leci Tea', packaging: 'cup', initial: 'Per-Bubuk (cukup)', sold: 0, remaining: 5, revenue: 0 },
@@ -926,17 +1085,17 @@
             logs: [],
             dailyArchives: [],
             inventory: [
-                { id: 'inv-gula', name: 'Gula Pasir', category: 'Bahan Baku', stock: 3, unit: 'kg', minStock: 1, buyPrice: 17500, portionPerUnit: 0, linkedVarId: '' },
-                { id: 'inv-galon', name: 'Air Galon', category: 'Bahan Baku', stock: 2, unit: 'galon', minStock: 1, buyPrice: 6000, portionPerUnit: 50, linkedVarId: '' },
-                { id: 'inv-es-batu', name: 'Es Batu', category: 'Bahan Baku', stock: 4, unit: 'pack / plastik', minStock: 1, buyPrice: 5000, portionPerUnit: 15, linkedVarId: '' },
-                { id: 'inv-teh-poci', name: 'Teh Poci (Bahan Seduh)', category: 'Bahan Baku', stock: 5, unit: 'pack', minStock: 2, buyPrice: 8000, portionPerUnit: 20, linkedVarId: 'var-original' },
-                { id: 'inv-cup', name: 'Gelas Cup + Tutup (Ukuran Besar)', category: 'Perlengkapan', stock: 50, unit: 'pcs', minStock: 15, buyPrice: 450, portionPerUnit: 1, linkedVarId: '' },
-                { id: 'inv-straw', name: 'Sedotan', category: 'Perlengkapan', stock: 100, unit: 'pcs', minStock: 25, buyPrice: 80, portionPerUnit: 1, linkedVarId: '' },
-                { id: 'inv-plastic-t', name: 'Plastik T (Kantong Tenteng Cup)', category: 'Perlengkapan', stock: 100, unit: 'lembar', minStock: 20, buyPrice: 70, portionPerUnit: 1, linkedVarId: '' },
-                { id: 'inv-plastic-big', name: 'Plastik Besar', category: 'Perlengkapan', stock: 50, unit: 'lembar', minStock: 10, buyPrice: 200, portionPerUnit: 1, linkedVarId: '' },
-                { id: 'inv-bubuk-leci', name: 'Bubuk Minuman Leci (1 Kg)', category: 'Bubuk Rasa', stock: 1, unit: 'bungkus (1kg)', minStock: 1, buyPrice: 38000, portionPerUnit: 28, linkedVarId: 'var-leci' },
-                { id: 'inv-bubuk-lemon', name: 'Bubuk Minuman Lemon (1 Kg)', category: 'Bubuk Rasa', stock: 1, unit: 'bungkus (1kg)', minStock: 1, buyPrice: 38000, portionPerUnit: 28, linkedVarId: 'var-lemon' },
-                { id: 'inv-bubuk-bc', name: 'Bubuk Minuman Blackcurrant (1 Kg)', category: 'Bubuk Rasa', stock: 1, unit: 'bungkus (1kg)', minStock: 1, buyPrice: 38000, portionPerUnit: 28, linkedVarId: 'var-blackcurrant' }
+                { id: 'inv-gula', name: 'Gula Pasir', category: 'Bahan Baku', stock: 3, unit: 'kg', minStock: 1, buyPrice: 17500, portionPerUnit: 0, linkedVarId: '', priceHistory: [] },
+                { id: 'inv-galon', name: 'Air Galon', category: 'Bahan Baku', stock: 2, unit: 'galon', minStock: 1, buyPrice: 6000, portionPerUnit: 50, linkedVarId: '', priceHistory: [] },
+                { id: 'inv-es-batu', name: 'Es Batu', category: 'Bahan Baku', stock: 4, unit: 'pack / plastik', minStock: 1, buyPrice: 5000, portionPerUnit: 15, linkedVarId: '', priceHistory: [] },
+                { id: 'inv-teh-poci', name: 'Teh Poci (Bahan Seduh)', category: 'Bahan Baku', stock: 5, unit: 'pack', minStock: 2, buyPrice: 8000, portionPerUnit: 20, linkedVarId: 'var-original', priceHistory: [] },
+                { id: 'inv-cup', name: 'Gelas Cup + Tutup (Ukuran Besar)', category: 'Perlengkapan', stock: 50, unit: 'pcs', minStock: 15, buyPrice: 450, portionPerUnit: 1, linkedVarId: '', priceHistory: [] },
+                { id: 'inv-straw', name: 'Sedotan', category: 'Perlengkapan', stock: 100, unit: 'pcs', minStock: 25, buyPrice: 80, portionPerUnit: 1, linkedVarId: '', priceHistory: [] },
+                { id: 'inv-plastic-t', name: 'Plastik T (Kantong Tenteng Cup)', category: 'Perlengkapan', stock: 100, unit: 'lembar', minStock: 20, buyPrice: 70, portionPerUnit: 1, linkedVarId: '', priceHistory: [] },
+                { id: 'inv-plastic-big', name: 'Plastik Besar', category: 'Perlengkapan', stock: 50, unit: 'lembar', minStock: 10, buyPrice: 200, portionPerUnit: 1, linkedVarId: '', priceHistory: [] },
+                { id: 'inv-bubuk-leci', name: 'Bubuk Minuman Leci (1 Kg)', category: 'Bubuk Rasa', stock: 1, unit: 'bungkus (1kg)', minStock: 1, buyPrice: 38000, portionPerUnit: 28, linkedVarId: 'var-leci', priceHistory: [] },
+                { id: 'inv-bubuk-lemon', name: 'Bubuk Minuman Lemon (1 Kg)', category: 'Bubuk Rasa', stock: 1, unit: 'bungkus (1kg)', minStock: 1, buyPrice: 38000, portionPerUnit: 28, linkedVarId: 'var-lemon', priceHistory: [] },
+                { id: 'inv-bubuk-bc', name: 'Bubuk Minuman Blackcurrant (1 Kg)', category: 'Bubuk Rasa', stock: 1, unit: 'bungkus (1kg)', minStock: 1, buyPrice: 38000, portionPerUnit: 28, linkedVarId: 'var-blackcurrant', priceHistory: [] }
             ],
             inventoryLogs: []
         };
@@ -952,16 +1111,7 @@
                 if (saved) {
                     const parsed = JSON.parse(saved);
                     if (parsed && parsed.meta && Array.isArray(parsed.variants)) {
-                        if (!Array.isArray(parsed.inventory)) {
-                            parsed.inventory = JSON.parse(JSON.stringify(DEFAULT_STATE.inventory));
-                        }
-                        if (!Array.isArray(parsed.inventoryLogs)) {
-                            parsed.inventoryLogs = [];
-                        }
-                        if (!Array.isArray(parsed.dailyArchives)) {
-                            parsed.dailyArchives = [];
-                        }
-                        return parsed;
+                        return ensureStateDefaults(parsed);
                     }
                 }
             } catch (e) {
@@ -1129,7 +1279,7 @@
                     appState.logs = [];
                     appState.meta.lastActiveDate = today;
                     saveState();
-                    showToast(`Ganti hari otomatis: Laporan ${prevDate} (${formatRupiah(archived.totalRevenue)}) masuk arsip & kasir hari ini dimulai dari 0!`, 'success');
+                    showToast(`Ganti hari otomatis: Laporan ${prevDate} (${formatRupiah(archived.totalRevenue)}) masuk arsip. Saldo Kas tetap terjaga!`, 'success');
                 } else {
                     appState.meta.lastActiveDate = today;
                     saveState();
@@ -1181,8 +1331,43 @@
         }
 
         // ==========================================
-        // 4. POS & VARIANTS RENDERING & ACTIONS
+        // 4. POS, CASH BALANCE & VARIANTS ACTIONS
         // ==========================================
+        function openCashAdjustModal() {
+            ensureStateDefaults(appState);
+            document.getElementById('adj-cash-input').value = Number(appState.cashBalance.cash) || 0;
+            document.getElementById('adj-qris-input').value = Number(appState.cashBalance.qris) || 0;
+            document.getElementById('adj-note-input').value = '';
+            openModal('cash-adjust-modal');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function handleCashBalanceAdjust(e) {
+            e.preventDefault();
+            const newCash = Math.max(0, Number(document.getElementById('adj-cash-input').value) || 0);
+            const newQris = Math.max(0, Number(document.getElementById('adj-qris-input').value) || 0);
+            const note = document.getElementById('adj-note-input').value.trim();
+
+            appState.cashBalance.cash = newCash;
+            appState.cashBalance.qris = newQris;
+
+            appState.inventoryLogs.push({
+                id: 'invlog-' + Date.now(),
+                timestamp: `${getTodayFormatted()} ${getCurrentTimeStr()}`,
+                itemName: 'Penyesuaian Saldo Kas',
+                type: 'kas-adjust',
+                qty: 1,
+                unit: 'transaksi',
+                totalCost: 0,
+                note: `Cash: ${formatRupiah(newCash)}, QRIS: ${formatRupiah(newQris)}${note ? ' (' + note + ')' : ''}`
+            });
+
+            saveState();
+            closeModal('cash-adjust-modal');
+            renderAll();
+            showToast('Saldo kas berhasil diperbarui!', 'success');
+        }
+
         function renderVariantSelect() {
             const sel = document.getElementById('input-variant');
             if (!sel) return;
@@ -1270,6 +1455,7 @@
         }
 
         function finalizeSaleOrder(order) {
+            ensureStateDefaults(appState);
             const variant = appState.variants.find(v => v.id === order.varId);
             if (variant) {
                 variant.sold = (Number(variant.sold) || 0) + order.qty;
@@ -1278,6 +1464,12 @@
                 if (remNum !== null) {
                     variant.remaining = Math.max(0, remNum - order.qty);
                 }
+            }
+
+            if (order.method === 'QRIS') {
+                appState.cashBalance.qris = (Number(appState.cashBalance.qris) || 0) + order.totalPay;
+            } else {
+                appState.cashBalance.cash = (Number(appState.cashBalance.cash) || 0) + order.totalPay;
             }
 
             const deductInv = (id, amount) => {
@@ -1468,6 +1660,7 @@
         }
 
         function deleteLogRow(idx) {
+            ensureStateDefaults(appState);
             const tx = appState.logs[idx];
             if (!tx) return;
             const variant = appState.variants.find(v => v.id === tx.varId);
@@ -1479,14 +1672,22 @@
                     variant.remaining = remNum + tx.qty;
                 }
             }
+
+            if (tx.method === 'QRIS') {
+                appState.cashBalance.qris = Math.max(0, (Number(appState.cashBalance.qris) || 0) - (Number(tx.totalPay) || 0));
+            } else {
+                appState.cashBalance.cash = Math.max(0, (Number(appState.cashBalance.cash) || 0) - (Number(tx.totalPay) || 0));
+            }
+
             appState.logs.splice(idx, 1);
             syncTodayLiveArchive();
             saveState();
             renderAll();
-            showToast('Transaksi dibatalkan & stok dikembalikan.', 'info');
+            showToast('Transaksi dibatalkan, stok & saldo kas dikembalikan.', 'info');
         }
 
         function renderSummaryCards() {
+            ensureStateDefaults(appState);
             let totalSold = 0;
             let totalRev = 0;
             appState.variants.forEach(v => {
@@ -1497,10 +1698,18 @@
             const cupItem = appState.inventory.find(i => i.id === 'inv-cup');
             const cupLeft = cupItem ? cupItem.stock : '-';
 
+            const cashBal = Number(appState.cashBalance.cash) || 0;
+            const qrisBal = Number(appState.cashBalance.qris) || 0;
+            const totalKas = cashBal + qrisBal;
+
             document.getElementById('stat-total-sold').innerText = `${totalSold} Cup`;
             document.getElementById('stat-total-revenue').innerText = formatRupiah(totalRev);
+            document.getElementById('stat-running-kas').innerText = formatRupiah(totalKas);
+            document.getElementById('stat-running-kas-sub').innerText = `Cash: ${formatRupiah(cashBal)} • QRIS: ${formatRupiah(qrisBal)}`;
             document.getElementById('stat-cup-left').innerText = cupLeft;
-            document.getElementById('stat-tx-count').innerText = appState.logs.length;
+
+            const txCountEl = document.getElementById('stat-tx-count');
+            if (txCountEl) txCountEl.innerText = appState.logs.length;
         }
 
         function renderAll() {
@@ -1518,7 +1727,7 @@
         }
 
         // ==========================================
-        // 5. TAB NAVIGATION & INVENTORY MANAGEMENT
+        // 5. TAB NAVIGATION, INVENTORY & PRICE HISTORY
         // ==========================================
         function switchTab(tab) {
             currentTab = tab;
@@ -1541,16 +1750,104 @@
             if (invBtn) invBtn.className = tab === 'inv' ? activeClass : inactiveClass;
             if (archBtn) archBtn.className = tab === 'archive' ? activeClass : inactiveClass;
 
-            if (tab === 'inv') renderInventorySection();
+            if (tab === 'inv') {
+                renderInventorySection();
+                togglePurchaseFields();
+            }
             if (tab === 'archive') renderArchiveSection();
             if (window.lucide) lucide.createIcons();
         }
 
+        function togglePurchaseFields() {
+            const typeEl = document.getElementById('inv-move-type');
+            const box = document.getElementById('inv-purchase-fields');
+            if (!typeEl || !box) return;
+            box.classList.toggle('hidden', typeEl.value !== 'in');
+            updateUnitBuyPricePreview();
+        }
+
+        function prefillPurchasePriceHint() {
+            updateUnitBuyPricePreview();
+        }
+
+        function updateUnitBuyPricePreview() {
+            const itemId = document.getElementById('inv-move-item')?.value;
+            const qty = parseFloat(document.getElementById('inv-move-qty')?.value) || 0;
+            const totalCost = parseFloat(document.getElementById('inv-move-total-cost')?.value) || 0;
+            const previewEl = document.getElementById('inv-unit-cost-preview');
+            if (!previewEl) return;
+
+            const item = appState.inventory.find(i => i.id === itemId);
+            if (!item) {
+                previewEl.innerText = 'Harga satuan tercatat: -';
+                return;
+            }
+
+            if (totalCost > 0 && qty > 0) {
+                const unitPrice = Math.round(totalCost / qty);
+                previewEl.innerText = `Harga satuan baru: ${formatRupiah(unitPrice)} / ${item.unit} (Sebelumnya: ${formatRupiah(item.buyPrice)})`;
+            } else {
+                previewEl.innerText = `Harga beli terakhir tersimpan: ${formatRupiah(item.buyPrice)} / ${item.unit}`;
+            }
+        }
+
+        function openPriceHistoryModal(idx) {
+            const item = appState.inventory[idx];
+            if (!item) return;
+
+            document.getElementById('ph-modal-title').innerText = `Riwayat Harga: ${item.name}`;
+            document.getElementById('ph-modal-subtitle').innerText = `Satuan: ${item.unit} • Harga terakhir: ${formatRupiah(item.buyPrice)}`;
+
+            const body = document.getElementById('ph-modal-body');
+            const history = Array.isArray(item.priceHistory) ? item.priceHistory : [];
+
+            if (history.length === 0) {
+                body.innerHTML = `
+                    <div class="p-6 text-center text-slate-400">
+                        Belum ada riwayat pembelian tercatat untuk <b>${escapeHtml(item.name)}</b>.<br>
+                        Saat Anda mencatat <b>+ Barang Masuk</b> dengan mengisi total harga belanja, riwayatnya akan muncul di sini.
+                    </div>
+                `;
+            } else {
+                body.innerHTML = history.slice().reverse().map((h, i) => `
+                    <div class="p-3.5 flex items-center justify-between gap-3 ${i === 0 ? 'bg-amber-50/60' : 'bg-white'}">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-800">${escapeHtml(h.date)}</span>
+                                ${i === 0 ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-leaf-100 text-leaf-800">Terbaru</span>' : ''}
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-0.5">
+                                Beli ${h.qty} ${escapeHtml(item.unit)} • Total: <b>${formatRupiah(h.totalCost)}</b>
+                                ${h.supplier ? ` • Toko: <b>${escapeHtml(h.supplier)}</b>` : ''}
+                            </p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="font-display font-extrabold text-sm text-tea-800 block">${formatRupiah(h.unitPrice)}</span>
+                            <span class="text-[10px] text-slate-400">per ${escapeHtml(item.unit)}</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            openModal('price-history-modal');
+            if (window.lucide) lucide.createIcons();
+        }
+
         function renderInventorySection() {
+            ensureStateDefaults(appState);
             const tbody = document.getElementById('inventory-tbody');
             const moveSel = document.getElementById('inv-move-item');
             const logsTbody = document.getElementById('inventory-logs-tbody');
             if (!tbody) return;
+
+            const cashBal = Number(appState.cashBalance.cash) || 0;
+            const qrisBal = Number(appState.cashBalance.qris) || 0;
+            const kasTotalEl = document.getElementById('inv-kas-total');
+            const kasCashEl = document.getElementById('inv-kas-cash');
+            const kasQrisEl = document.getElementById('inv-kas-qris');
+            if (kasTotalEl) kasTotalEl.innerText = formatRupiah(cashBal + qrisBal);
+            if (kasCashEl) kasCashEl.innerText = formatRupiah(cashBal);
+            if (kasQrisEl) kasQrisEl.innerText = formatRupiah(qrisBal);
 
             let totalValue = 0;
             let totalPortions = 0;
@@ -1571,6 +1868,7 @@
                 const minStock = Number(item.minStock) || 0;
                 const buyPrice = Number(item.buyPrice) || 0;
                 const portionPerUnit = Number(item.portionPerUnit) || 0;
+                const histCount = Array.isArray(item.priceHistory) ? item.priceHistory.length : 0;
 
                 totalValue += stock * buyPrice;
                 if (item.category === 'Bubuk Rasa' && portionPerUnit > 0) {
@@ -1609,9 +1907,15 @@
                             }
                         </td>
                         <td class="py-3 px-3 text-center no-print">
-                            <button onclick="deleteInventoryRow(${idx})" class="text-slate-400 hover:text-red-600 p-1 rounded-lg transition" title="Hapus barang">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="openPriceHistoryModal(${idx})" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-tea-900 transition inline-flex items-center gap-1" title="Lihat riwayat harga beli barang ini">
+                                    <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+                                    <span>${histCount > 0 ? histCount : ''}</span>
+                                </button>
+                                <button type="button" onclick="deleteInventoryRow(${idx})" class="text-slate-400 hover:text-red-600 p-1 rounded-lg transition" title="Hapus barang">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 `;
@@ -1640,22 +1944,26 @@
                 if (appState.inventoryLogs.length === 0) {
                     logsTbody.innerHTML = `
                         <tr>
-                            <td colspan="5" class="py-6 px-4 text-center text-slate-400 text-xs">
-                                Belum ada catatan keluar masuk barang gudang.
+                            <td colspan="6" class="py-6 px-4 text-center text-slate-400 text-xs">
+                                Belum ada catatan belanja atau keluar masuk barang gudang.
                             </td>
                         </tr>
                     `;
                 } else {
                     logsTbody.innerHTML = appState.inventoryLogs.slice().reverse().map(log => {
                         let badgeClass = 'bg-leaf-100 text-leaf-800';
-                        let typeLabel = '+ Barang Masuk';
+                        let typeLabel = '+ Belanja Masuk';
                         if (log.type === 'out') {
                             badgeClass = 'bg-red-100 text-red-700';
                             typeLabel = '- Terpakai';
                         } else if (log.type === 'to-lapak') {
                             badgeClass = 'bg-blue-100 text-blue-800';
                             typeLabel = '→ Buka ke Kasir';
+                        } else if (log.type === 'kas-adjust') {
+                            badgeClass = 'bg-emerald-100 text-emerald-800';
+                            typeLabel = 'Saldo Kas';
                         }
+                        const costText = Number(log.totalCost) > 0 ? formatRupiah(log.totalCost) : '-';
                         return `
                             <tr class="hover:bg-slate-50/80 transition">
                                 <td class="py-2.5 px-4 text-xs text-slate-500">${escapeHtml(log.timestamp)}</td>
@@ -1663,28 +1971,73 @@
                                 <td class="py-2.5 px-4 text-center">
                                     <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${badgeClass}">${typeLabel}</span>
                                 </td>
-                                <td class="py-2.5 px-4 text-center font-bold text-slate-900">${log.qty} ${escapeHtml(log.unit)}</td>
+                                <td class="py-2.5 px-4 text-center font-bold text-slate-900">${log.type === 'kas-adjust' ? '-' : `${log.qty} ${escapeHtml(log.unit)}`}</td>
+                                <td class="py-2.5 px-4 text-right font-bold text-tea-800">${costText}</td>
                                 <td class="py-2.5 px-4 text-xs text-slate-600">${escapeHtml(log.note || '-')}</td>
                             </tr>
                         `;
                     }).join('');
                 }
             }
+            updateUnitBuyPricePreview();
         }
 
         function handleInventoryMovement(e) {
             e.preventDefault();
+            ensureStateDefaults(appState);
             const itemId = document.getElementById('inv-move-item').value;
             const moveType = document.getElementById('inv-move-type').value;
             const qty = parseFloat(document.getElementById('inv-move-qty').value) || 0;
             const note = document.getElementById('inv-move-note').value.trim();
 
+            const totalCost = Math.max(0, parseFloat(document.getElementById('inv-move-total-cost')?.value) || 0);
+            const fundSource = document.getElementById('inv-move-fund-source')?.value || 'none';
+            const supplier = document.getElementById('inv-move-supplier')?.value.trim() || '';
+
             if (qty <= 0) return;
             const item = appState.inventory.find(i => i.id === itemId);
             if (!item) return;
 
+            let fullNote = note;
+            const timestampStr = `${getTodayFormatted()} ${getCurrentTimeStr()}`;
+
             if (moveType === 'in') {
                 item.stock = Number(((Number(item.stock) || 0) + qty).toFixed(2));
+
+                if (totalCost > 0) {
+                    const unitPrice = Math.round(totalCost / qty);
+                    item.buyPrice = unitPrice;
+                    if (!Array.isArray(item.priceHistory)) {
+                        item.priceHistory = [];
+                    }
+                    item.priceHistory.push({
+                        date: timestampStr,
+                        qty: qty,
+                        totalCost: totalCost,
+                        unitPrice: unitPrice,
+                        supplier: supplier,
+                        note: note
+                    });
+
+                    let fundLabel = 'Uang Pribadi';
+                    if (fundSource === 'cash') {
+                        appState.cashBalance.cash = Math.max(0, (Number(appState.cashBalance.cash) || 0) - totalCost);
+                        fundLabel = 'Potong Kas Tunai';
+                    } else if (fundSource === 'qris') {
+                        appState.cashBalance.qris = Math.max(0, (Number(appState.cashBalance.qris) || 0) - totalCost);
+                        fundLabel = 'Potong Kas QRIS';
+                    }
+
+                    const details = [
+                        `${formatRupiah(unitPrice)}/${item.unit}`,
+                        fundLabel,
+                        supplier ? `Toko: ${supplier}` : '',
+                        note
+                    ].filter(Boolean);
+                    fullNote = details.join(' • ');
+                } else if (supplier) {
+                    fullNote = [`Toko: ${supplier}`, note].filter(Boolean).join(' • ');
+                }
             } else {
                 item.stock = Math.max(0, Number(((Number(item.stock) || 0) - qty).toFixed(2)));
                 if (moveType === 'to-lapak' && item.linkedVarId) {
@@ -1700,19 +2053,22 @@
 
             appState.inventoryLogs.push({
                 id: 'invlog-' + Date.now(),
-                timestamp: `${getTodayFormatted()} ${getCurrentTimeStr()}`,
+                timestamp: timestampStr,
                 itemName: item.name,
                 type: moveType,
                 qty: qty,
                 unit: item.unit,
-                note: note
+                totalCost: moveType === 'in' ? totalCost : 0,
+                note: fullNote
             });
 
             document.getElementById('inv-move-qty').value = 1;
+            document.getElementById('inv-move-total-cost').value = '';
+            document.getElementById('inv-move-supplier').value = '';
             document.getElementById('inv-move-note').value = '';
             saveState();
             renderAll();
-            showToast('Mutasi stok barang berhasil dicatat!', 'success');
+            showToast('Mutasi stok & riwayat belanja berhasil dicatat!', 'success');
         }
 
         function updateInventoryCell(idx, field, rawValue) {
@@ -1742,7 +2098,8 @@
                 minStock: 1,
                 buyPrice: 0,
                 portionPerUnit: 0,
-                linkedVarId: ''
+                linkedVarId: '',
+                priceHistory: []
             });
             saveState();
             renderAll();
@@ -2105,7 +2462,7 @@
         // ==========================================
         function confirmResetData() {
             document.getElementById('confirm-title').innerText = 'Reset Semua Data Awal?';
-            document.getElementById('confirm-message').innerText = 'Seluruh catatan penjualan dan stok akan dikembalikan ke pengaturan standar awal.';
+            document.getElementById('confirm-message').innerText = 'Seluruh catatan penjualan, stok, dan saldo kas akan dikembalikan ke pengaturan standar awal.';
             const okBtn = document.getElementById('confirm-ok-btn');
             okBtn.onclick = function() {
                 localStorage.removeItem(STORAGE_KEY);
