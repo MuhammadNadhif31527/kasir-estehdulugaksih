@@ -523,10 +523,6 @@
                         <span>Gelas Cup + Tutup</span>
                     </label>
                     <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                        <input type="checkbox" id="deduct-straw" checked="" class="rounded text-tea-600 focus:ring-tea-500 w-4 h-4">
-                        <span>Sedotan</span>
-                    </label>
-                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
                         <input type="checkbox" id="deduct-plastic-t" class="rounded text-tea-600 focus:ring-tea-500 w-4 h-4">
                         <span>Plastik T (1 per transaksi)</span>
                     </label>
@@ -693,7 +689,7 @@
                         </span>
                         <div>
                             <h2 class="font-display font-bold text-lg text-slate-900">Catat Belanja Stok / Mutasi Barang</h2>
-                            <p class="text-xs text-slate-500">Otomatis mencatat riwayat harga beli per barang &amp; memotong saldo kas jika dibayar dari kas</p>
+                            <p class="text-xs text-slate-500">Bisa pakai angka desimal seperti <b>0.5</b> (setengah kg / setengah bal / setengah pack)</p>
                         </div>
                     </div>
                 </div>
@@ -751,7 +747,7 @@
                     </div>
 
                     <div class="sm:col-span-2 lg:col-span-12">
-                        <input type="text" id="inv-move-note" placeholder="Catatan tambahan (opsional, contoh: Beli gula pasir 2 kg / Tambah 1 galon air / Buka 1 bungkus bubuk)" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-700 focus:border-tea-600 focus:bg-white focus:outline-none">
+                        <input type="text" id="inv-move-note" placeholder="Catatan tambahan (opsional, contoh: Gula tinggal setengah / Beli 2 galon air / Buka 1 bungkus bubuk)" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-700 focus:border-tea-600 focus:bg-white focus:outline-none">
                     </div>
                 </form>
             </section>
@@ -765,7 +761,7 @@
                         </span>
                         <div>
                             <h3 class="font-display font-bold text-base text-slate-900">MASTER DATA STOK BARANG &amp; RIWAYAT HARGA BELI</h3>
-                            <p class="text-xs text-slate-500">Klik tombol <b>Riwayat Harga</b> pada tiap baris untuk mengecek perbandingan harga belanja sebelumnya</p>
+                            <p class="text-xs text-slate-500">Klik sel angka/teks untuk edit langsung (misal ketik <b>0.5</b> untuk setengah). Status otomatis menyesuaikan kolom <b>Batas Min</b>.</p>
                         </div>
                     </div>
                     <button onclick="addInventoryRow()" class="no-print self-start sm:self-auto text-xs font-semibold text-tea-700 hover:text-tea-900 bg-tea-100/70 hover:bg-tea-100 px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition">
@@ -780,8 +776,9 @@
                             <tr class="bg-tea-800 text-white text-xs uppercase tracking-wider">
                                 <th class="py-3 px-4 font-semibold">Nama Barang / Bahan</th>
                                 <th class="py-3 px-4 font-semibold text-center">Kategori</th>
-                                <th class="py-3 px-4 font-semibold text-center bg-tea-900">Stok Tersedia</th>
+                                <th class="py-3 px-4 font-semibold text-center bg-tea-900">Stok Tersedia &amp; Keterangan</th>
                                 <th class="py-3 px-4 font-semibold text-center">Satuan</th>
+                                <th class="py-3 px-4 font-semibold text-center" title="Jika stok sama dengan atau kurang dari Batas Min, status otomatis menjadi Hampir Habis">Batas Min</th>
                                 <th class="py-3 px-4 font-semibold text-center">Estimasi Porsi</th>
                                 <th class="py-3 px-4 font-semibold text-right">Harga Beli Terakhir</th>
                                 <th class="py-3 px-4 font-semibold text-center">Status</th>
@@ -892,6 +889,28 @@
             }
         }
 
+        function migrateUnitThresholds(item) {
+            if (!item || !item.id) return;
+            // Sesuaikan aturan satuan yang sebelumnya terlanjur 1 menjadi 0.5 (setengah), dan sedotan menjadi pack
+            if (item.id === 'inv-gula' && Number(item.minStock) === 1) {
+                item.minStock = 0.5;
+            }
+            if (item.id === 'inv-es-batu') {
+                if (item.unit === 'pack / plastik') item.unit = 'bal (plastik gede)';
+                if (Number(item.minStock) === 1) item.minStock = 0.5;
+            }
+            if ((item.id === 'inv-bubuk-leci' || item.id === 'inv-bubuk-lemon' || item.id === 'inv-bubuk-bc') && Number(item.minStock) === 1) {
+                item.minStock = 0.5;
+            }
+            if (item.id === 'inv-straw' && item.unit === 'pcs') {
+                item.unit = 'pack';
+                item.stock = item.stock >= 50 ? Math.max(1, Math.round(item.stock / 100)) : item.stock;
+                item.minStock = 0.5;
+                item.buyPrice = item.buyPrice < 1000 ? 6000 : item.buyPrice;
+                item.portionPerUnit = 100;
+            }
+        }
+
         function ensureStateDefaults(stateObj) {
             if (!stateObj.meta) {
                 stateObj.meta = {
@@ -920,6 +939,10 @@
                 if (!Array.isArray(item.priceHistory)) {
                     item.priceHistory = [];
                 }
+                if (typeof item.stockNote !== 'string') {
+                    item.stockNote = '';
+                }
+                migrateUnitThresholds(item);
             });
             if (!Array.isArray(stateObj.inventoryLogs)) {
                 stateObj.inventoryLogs = [];
@@ -1085,17 +1108,17 @@
             logs: [],
             dailyArchives: [],
             inventory: [
-                { id: 'inv-gula', name: 'Gula Pasir', category: 'Bahan Baku', stock: 3, unit: 'kg', minStock: 1, buyPrice: 17500, portionPerUnit: 0, linkedVarId: '', priceHistory: [] },
-                { id: 'inv-galon', name: 'Air Galon', category: 'Bahan Baku', stock: 2, unit: 'galon', minStock: 1, buyPrice: 6000, portionPerUnit: 50, linkedVarId: '', priceHistory: [] },
-                { id: 'inv-es-batu', name: 'Es Batu', category: 'Bahan Baku', stock: 4, unit: 'pack / plastik', minStock: 1, buyPrice: 5000, portionPerUnit: 15, linkedVarId: '', priceHistory: [] },
-                { id: 'inv-teh-poci', name: 'Teh Poci (Bahan Seduh)', category: 'Bahan Baku', stock: 5, unit: 'pack', minStock: 2, buyPrice: 8000, portionPerUnit: 20, linkedVarId: 'var-original', priceHistory: [] },
-                { id: 'inv-cup', name: 'Gelas Cup + Tutup (Ukuran Besar)', category: 'Perlengkapan', stock: 50, unit: 'pcs', minStock: 15, buyPrice: 450, portionPerUnit: 1, linkedVarId: '', priceHistory: [] },
-                { id: 'inv-straw', name: 'Sedotan', category: 'Perlengkapan', stock: 100, unit: 'pcs', minStock: 25, buyPrice: 80, portionPerUnit: 1, linkedVarId: '', priceHistory: [] },
-                { id: 'inv-plastic-t', name: 'Plastik T (Kantong Tenteng Cup)', category: 'Perlengkapan', stock: 100, unit: 'lembar', minStock: 20, buyPrice: 70, portionPerUnit: 1, linkedVarId: '', priceHistory: [] },
-                { id: 'inv-plastic-big', name: 'Plastik Besar', category: 'Perlengkapan', stock: 50, unit: 'lembar', minStock: 10, buyPrice: 200, portionPerUnit: 1, linkedVarId: '', priceHistory: [] },
-                { id: 'inv-bubuk-leci', name: 'Bubuk Minuman Leci (1 Kg)', category: 'Bubuk Rasa', stock: 1, unit: 'bungkus (1kg)', minStock: 1, buyPrice: 38000, portionPerUnit: 28, linkedVarId: 'var-leci', priceHistory: [] },
-                { id: 'inv-bubuk-lemon', name: 'Bubuk Minuman Lemon (1 Kg)', category: 'Bubuk Rasa', stock: 1, unit: 'bungkus (1kg)', minStock: 1, buyPrice: 38000, portionPerUnit: 28, linkedVarId: 'var-lemon', priceHistory: [] },
-                { id: 'inv-bubuk-bc', name: 'Bubuk Minuman Blackcurrant (1 Kg)', category: 'Bubuk Rasa', stock: 1, unit: 'bungkus (1kg)', minStock: 1, buyPrice: 38000, portionPerUnit: 28, linkedVarId: 'var-blackcurrant', priceHistory: [] }
+                { id: 'inv-gula', name: 'Gula Pasir', category: 'Bahan Baku', stock: 1, unit: 'kg', minStock: 0.5, buyPrice: 17500, portionPerUnit: 0, linkedVarId: '', stockNote: '', priceHistory: [] },
+                { id: 'inv-galon', name: 'Air Galon', category: 'Bahan Baku', stock: 2, unit: 'galon', minStock: 1, buyPrice: 6000, portionPerUnit: 50, linkedVarId: '', stockNote: '', priceHistory: [] },
+                { id: 'inv-es-batu', name: 'Es Batu', category: 'Bahan Baku', stock: 1, unit: 'bal (plastik gede)', minStock: 0.5, buyPrice: 5000, portionPerUnit: 25, linkedVarId: '', stockNote: '', priceHistory: [] },
+                { id: 'inv-teh-poci', name: 'Teh Poci (Bahan Seduh)', category: 'Bahan Baku', stock: 3, unit: 'pack', minStock: 1, buyPrice: 8000, portionPerUnit: 20, linkedVarId: 'var-original', stockNote: '', priceHistory: [] },
+                { id: 'inv-cup', name: 'Gelas Cup + Tutup (Ukuran Besar)', category: 'Perlengkapan', stock: 50, unit: 'pcs', minStock: 15, buyPrice: 450, portionPerUnit: 1, linkedVarId: '', stockNote: '', priceHistory: [] },
+                { id: 'inv-straw', name: 'Sedotan', category: 'Perlengkapan', stock: 1, unit: 'pack', minStock: 0.5, buyPrice: 6000, portionPerUnit: 100, linkedVarId: '', stockNote: '', priceHistory: [] },
+                { id: 'inv-plastic-t', name: 'Plastik T (Kantong Tenteng Cup)', category: 'Perlengkapan', stock: 100, unit: 'lembar', minStock: 20, buyPrice: 70, portionPerUnit: 1, linkedVarId: '', stockNote: '', priceHistory: [] },
+                { id: 'inv-plastic-big', name: 'Plastik Besar', category: 'Perlengkapan', stock: 50, unit: 'lembar', minStock: 10, buyPrice: 200, portionPerUnit: 1, linkedVarId: '', stockNote: '', priceHistory: [] },
+                { id: 'inv-bubuk-leci', name: 'Bubuk Minuman Leci (1 Kg)', category: 'Bubuk Rasa', stock: 1, unit: 'bungkus (1kg)', minStock: 0.5, buyPrice: 38000, portionPerUnit: 28, linkedVarId: 'var-leci', stockNote: '', priceHistory: [] },
+                { id: 'inv-bubuk-lemon', name: 'Bubuk Minuman Lemon (1 Kg)', category: 'Bubuk Rasa', stock: 1, unit: 'bungkus (1kg)', minStock: 0.5, buyPrice: 38000, portionPerUnit: 28, linkedVarId: 'var-lemon', stockNote: '', priceHistory: [] },
+                { id: 'inv-bubuk-bc', name: 'Bubuk Minuman Blackcurrant (1 Kg)', category: 'Bubuk Rasa', stock: 1, unit: 'bungkus (1kg)', minStock: 0.5, buyPrice: 38000, portionPerUnit: 28, linkedVarId: 'var-blackcurrant', stockNote: '', priceHistory: [] }
             ],
             inventoryLogs: []
         };
@@ -1135,7 +1158,7 @@
         }
 
         // ==========================================
-        // 2. UTILITY HELPERS
+        // 2. UTILITY HELPERS & SMART STOCK DESCRIPTION
         // ==========================================
         function formatRupiah(num) {
             const val = Number(num) || 0;
@@ -1156,6 +1179,43 @@
             if (cleaned === '' || cleaned === '-' || cleaned === '.') return null;
             const parsed = parseFloat(cleaned);
             return isNaN(parsed) ? null : parsed;
+        }
+
+        function getSmartStockSentence(item) {
+            if (item.stockNote && item.stockNote.trim() !== '') {
+                return item.stockNote.trim();
+            }
+            const stock = Number(item.stock) || 0;
+            const minStock = Number(item.minStock) || 0;
+            const unitLower = String(item.unit || '').toLowerCase();
+
+            if (stock <= 0) {
+                return 'Habis total, perlu segera beli';
+            }
+            if (stock === 0.5) {
+                if (unitLower.includes('kg') || unitLower.includes('bungkus')) return 'Tinggal setengah kg (perlu siap-siap beli)';
+                if (unitLower.includes('bal')) return 'Tinggal setengah bal';
+                if (unitLower.includes('pack')) return 'Tinggal setengah pack';
+                return `Tinggal setengah ${item.unit}`;
+            }
+            if (unitLower.includes('galon')) {
+                if (stock === 1) return 'Tinggal 1 galon (mepet, butuh cadangan)';
+                return `Cukup (${stock} galon tersedia)`;
+            }
+            if (unitLower.includes('kg') || unitLower.includes('bungkus')) {
+                return stock >= 1 ? `Masih cukup (${stock} ${item.unit})` : `Sisa ${stock} ${item.unit}`;
+            }
+            if (unitLower.includes('bal')) {
+                return stock >= 1 ? `Masih banyak (${stock} bal utuh)` : `Sisa ${stock} bal`;
+            }
+            if (unitLower.includes('pack')) {
+                const pcsEst = Number(item.portionPerUnit) > 1 ? ` (±${Math.round(stock * Number(item.portionPerUnit))} pcs)` : '';
+                return `Masih cukup (${stock} pack${pcsEst})`;
+            }
+            if (stock <= minStock) {
+                return `Sisa sedikit (${stock} ${item.unit})`;
+            }
+            return `Stok cukup (${stock} ${item.unit})`;
         }
 
         function escapeHtml(str) {
@@ -1409,7 +1469,6 @@
             const method = methodEl ? methodEl.value : 'Cash';
 
             const deductCup = document.getElementById('deduct-cup').checked;
-            const deductStraw = document.getElementById('deduct-straw').checked;
             const deductPlasticT = document.getElementById('deduct-plastic-t').checked;
             const deductPlasticBig = document.getElementById('deduct-plastic-big').checked;
 
@@ -1429,7 +1488,6 @@
                 customerLabel,
                 method,
                 deductCup,
-                deductStraw,
                 deductPlasticT,
                 deductPlasticBig
             };
@@ -1481,7 +1539,6 @@
             };
 
             if (order.deductCup) deductInv('inv-cup', order.qty);
-            if (order.deductStraw) deductInv('inv-straw', order.qty);
             if (order.deductPlasticT) deductInv('inv-plastic-t', 1);
             if (order.deductPlasticBig) deductInv('inv-plastic-big', 1);
 
@@ -1882,6 +1939,8 @@
                     ? `±${Math.round(stock * portionPerUnit)} cup`
                     : '-';
 
+                const stockSentence = getSmartStockSentence(item);
+
                 return `
                     <tr class="hover:bg-slate-50/80 transition ${isLow ? 'bg-red-50/40' : ''}">
                         <td class="py-3 px-4 font-bold text-slate-800">
@@ -1890,11 +1949,15 @@
                         <td class="py-3 px-4 text-center">
                             <span contenteditable="true" onblur="updateInventoryCell(${idx}, 'category', this.innerText)" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 outline-none">${escapeHtml(item.category)}</span>
                         </td>
-                        <td class="py-3 px-4 text-center font-extrabold text-base ${isLow ? 'text-red-600' : 'text-tea-900'} bg-amber-50/40">
-                            <span contenteditable="true" onblur="updateInventoryCell(${idx}, 'stock', this.innerText)" class="outline-none px-2 py-0.5">${stock}</span>
+                        <td class="py-3 px-4 text-center bg-amber-50/40">
+                            <div contenteditable="true" onblur="updateInventoryCell(${idx}, 'stock', this.innerText)" class="font-extrabold text-base ${isLow ? 'text-red-600' : 'text-tea-900'} outline-none px-2 py-0.5 inline-block">${stock}</div>
+                            <div contenteditable="true" onblur="updateInventoryCell(${idx}, 'stockNote', this.innerText)" class="text-[11px] font-medium ${isLow ? 'text-red-600' : 'text-slate-500'} outline-none px-1 mt-0.5" title="Klik untuk ubah keterangan kalimat stok">${escapeHtml(stockSentence)}</div>
                         </td>
                         <td class="py-3 px-4 text-center text-xs text-slate-600">
                             <span contenteditable="true" onblur="updateInventoryCell(${idx}, 'unit', this.innerText)" class="outline-none px-1">${escapeHtml(item.unit)}</span>
+                        </td>
+                        <td class="py-3 px-4 text-center text-xs font-semibold text-slate-600 bg-slate-50/60" title="Batas minimal sebelum status berubah merah Hampir Habis">
+                            <span contenteditable="true" onblur="updateInventoryCell(${idx}, 'minStock', this.innerText)" class="outline-none px-1.5 py-0.5 rounded bg-white border border-slate-200">${minStock}</span>
                         </td>
                         <td class="py-3 px-4 text-center text-xs font-semibold text-leaf-700">${estPortionText}</td>
                         <td class="py-3 px-4 text-right font-semibold text-slate-700">
@@ -2001,6 +2064,9 @@
             let fullNote = note;
             const timestampStr = `${getTodayFormatted()} ${getCurrentTimeStr()}`;
 
+            // Reset custom stockNote agar kalimat keterangan otomatis mengikuti jumlah baru
+            item.stockNote = '';
+
             if (moveType === 'in') {
                 item.stock = Number(((Number(item.stock) || 0) + qty).toFixed(2));
 
@@ -2076,9 +2142,20 @@
             if (!item) return;
             const trimmed = rawValue.trim();
 
-            if (field === 'stock' || field === 'buyPrice') {
-                const num = parseNumeric(trimmed);
-                item[field] = num !== null ? Math.max(0, num) : 0;
+            if (field === 'stock' || field === 'buyPrice' || field === 'minStock') {
+                const lower = trimmed.toLowerCase();
+                if (field === 'stock' && (lower.includes('setengah') || lower === '1/2')) {
+                    item.stock = 0.5;
+                    item.stockNote = trimmed.length > 8 ? trimmed : '';
+                } else {
+                    const num = parseNumeric(trimmed);
+                    item[field] = num !== null ? Math.max(0, num) : 0;
+                    if (field === 'stock') {
+                        item.stockNote = '';
+                    }
+                }
+            } else if (field === 'stockNote') {
+                item.stockNote = trimmed;
             } else {
                 item[field] = trimmed || '-';
             }
@@ -2095,10 +2172,11 @@
                 category: 'Bahan Baku',
                 stock: 1,
                 unit: 'pcs',
-                minStock: 1,
+                minStock: 0.5,
                 buyPrice: 0,
                 portionPerUnit: 0,
                 linkedVarId: '',
+                stockNote: '',
                 priceHistory: []
             });
             saveState();
