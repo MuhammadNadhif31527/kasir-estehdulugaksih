@@ -790,19 +790,38 @@
                 </div>
             </section>
 
-            <!-- INVENTORY HISTORY LOG -->
+            <!-- INVENTORY HISTORY LOG (PERMANEN - TIDAK TER-RESET SAAT GANTI HARI) -->
             <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-                <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+                <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5">
-                        <span class="w-7 h-7 rounded-lg bg-slate-700 text-white font-display font-bold text-xs flex items-center justify-center">
+                        <span class="w-7 h-7 rounded-lg bg-slate-700 text-white font-display font-bold text-xs flex items-center justify-center shrink-0">
                             <i data-lucide="history" class="w-4 h-4"></i>
                         </span>
                         <div>
-                            <h3 class="font-display font-bold text-base text-slate-900">RIWAYAT BELANJA STOK &amp; KELUAR MASUK BARANG</h3>
-                            <p class="text-xs text-slate-500">Catatan tanggal belanja, harga beli, sumber kas &amp; pengiriman stok ke lapak</p>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="font-display font-bold text-base text-slate-900">RIWAYAT BELANJA STOK &amp; KELUAR MASUK BARANG</h3>
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-leaf-100 text-leaf-800">Tersimpan Permanen (Anti-Reset)</span>
+                            </div>
+                            <p class="text-xs text-slate-500">Data pembelian barang kemarin &amp; bulan-bulan lalu tetap aman di sini walau sudah ganti hari</p>
                         </div>
                     </div>
+
+                    <!-- Filter Tanggal & Pencarian Riwayat Belanja -->
+                    <div class="flex flex-wrap items-center gap-2 no-print">
+                        <input type="text" id="inv-log-search" oninput="renderInventorySection()" placeholder="Cari barang / toko..." class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-tea-600 focus:outline-none w-40 sm:w-44">
+                        <input type="date" id="inv-log-date-filter" onchange="renderInventorySection()" title="Filter berdasarkan tanggal belanja" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-tea-600 focus:outline-none">
+                        <button type="button" onclick="clearInvLogFilters()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 transition">
+                            Semua Tanggal
+                        </button>
+                    </div>
                 </div>
+
+                <!-- Summary Strip Belanja Sesuai Filter -->
+                <div class="px-5 py-2.5 bg-amber-50/80 border-b border-amber-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span id="inv-log-filter-label" class="font-semibold text-slate-600">Menampilkan semua riwayat belanja &amp; mutasi</span>
+                    <span class="font-bold text-tea-900">Total Pengeluaran Belanja (Terfilter): <b id="inv-log-total-spent" class="text-red-700">Rp 0</b></span>
+                </div>
+
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
@@ -834,7 +853,7 @@
                         </span>
                         <div>
                             <h2 class="font-display font-bold text-lg text-slate-900">Arsip Rekap Harian &amp; Pilih Tanggal</h2>
-                            <p class="text-xs text-slate-500">Otomatis tersimpan setiap pergantian hari. Pilih tanggal untuk melihat laporan sebelumnya.</p>
+                            <p class="text-xs text-slate-500">Otomatis tersimpan setiap pergantian hari. Menampilkan omzet penjualan sekaligus catatan belanja stok pada tanggal tersebut.</p>
                         </div>
                     </div>
 
@@ -891,7 +910,6 @@
 
         function migrateUnitThresholds(item) {
             if (!item || !item.id) return;
-            // Sesuaikan aturan satuan yang sebelumnya terlanjur 1 menjadi 0.5 (setengah), dan sedotan menjadi pack
             if (item.id === 'inv-gula' && Number(item.minStock) === 1) {
                 item.minStock = 0.5;
             }
@@ -1069,8 +1087,9 @@
 
         function formattedToIso(formattedDate) {
             if (!formattedDate) return getTodayIso();
-            if (/^\d{4}-\d{2}-\d{2}$/.test(formattedDate)) return formattedDate;
-            const parts = String(formattedDate).trim().split('/');
+            const dateOnly = String(formattedDate).trim().split(' ')[0];
+            if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) return dateOnly;
+            const parts = dateOnly.split('/');
             if (parts.length === 3) {
                 const dd = parts[0].padStart(2, '0');
                 const mIdx = MONTHS_ID.indexOf(parts[1].toUpperCase());
@@ -1270,6 +1289,14 @@
         // ==========================================
         // 3. AUTOMATIC DAY ROLLOVER & ARCHIVE SNAPSHOT
         // ==========================================
+        function getPurchasesForDateIso(dateIso) {
+            if (!Array.isArray(appState.inventoryLogs)) return [];
+            return appState.inventoryLogs.filter(log => {
+                const logIso = log.dateIso || formattedToIso(log.timestamp);
+                return logIso === dateIso && log.type === 'in';
+            });
+        }
+
         function archiveCurrentData(targetFormattedDate, setSelected = true) {
             if (!Array.isArray(appState.dailyArchives)) {
                 appState.dailyArchives = [];
@@ -1296,17 +1323,22 @@
                 cashTotal = totalRevenue;
             }
 
+            const dayPurchases = getPurchasesForDateIso(dateIso);
+            const totalExpense = dayPurchases.reduce((sum, p) => sum + (Number(p.totalCost) || 0), 0);
+
             const entry = {
                 dateIso: dateIso,
                 dateFormatted: dateLabel,
                 savedAt: `${getTodayFormatted()} ${getCurrentTimeStr()}`,
                 totalSold: totalSold,
                 totalRevenue: totalRevenue,
+                totalExpense: totalExpense,
                 cashTotal: cashTotal,
                 qrisTotal: qrisTotal,
                 txCount: appState.logs.length,
                 variants: JSON.parse(JSON.stringify(appState.variants)),
-                logs: JSON.parse(JSON.stringify(appState.logs))
+                logs: JSON.parse(JSON.stringify(appState.logs)),
+                purchases: JSON.parse(JSON.stringify(dayPurchases))
             };
 
             const existingIdx = appState.dailyArchives.findIndex(a => a.dateIso === dateIso);
@@ -1329,8 +1361,10 @@
             appState.meta.date = today;
 
             if (prevDate !== today) {
-                const hasSales = appState.logs.length > 0 || appState.variants.some(v => (Number(v.sold) || 0) > 0 || (Number(v.revenue) || 0) > 0);
-                if (hasSales) {
+                const prevIso = formattedToIso(prevDate);
+                const prevPurchases = getPurchasesForDateIso(prevIso);
+                const hasActivity = appState.logs.length > 0 || prevPurchases.length > 0 || appState.variants.some(v => (Number(v.sold) || 0) > 0 || (Number(v.revenue) || 0) > 0);
+                if (hasActivity) {
                     const archived = archiveCurrentData(prevDate, true);
                     appState.variants.forEach(v => {
                         v.sold = 0;
@@ -1339,7 +1373,7 @@
                     appState.logs = [];
                     appState.meta.lastActiveDate = today;
                     saveState();
-                    showToast(`Ganti hari otomatis: Laporan ${prevDate} (${formatRupiah(archived.totalRevenue)}) masuk arsip. Saldo Kas tetap terjaga!`, 'success');
+                    showToast(`Ganti hari otomatis: Laporan ${prevDate} (${formatRupiah(archived.totalRevenue)}) masuk arsip. Riwayat Belanja & Saldo Kas tetap aman!`, 'success');
                 } else {
                     appState.meta.lastActiveDate = today;
                     saveState();
@@ -1353,8 +1387,10 @@
 
         function syncTodayLiveArchive() {
             const today = getTodayFormatted();
-            const hasSales = appState.logs.length > 0 || appState.variants.some(v => (Number(v.sold) || 0) > 0 || (Number(v.revenue) || 0) > 0);
-            if (hasSales) {
+            const todayIso = getTodayIso();
+            const todayPurchases = getPurchasesForDateIso(todayIso);
+            const hasActivity = appState.logs.length > 0 || todayPurchases.length > 0 || appState.variants.some(v => (Number(v.sold) || 0) > 0 || (Number(v.revenue) || 0) > 0);
+            if (hasActivity) {
                 archiveCurrentData(today, false);
             }
         }
@@ -1413,6 +1449,7 @@
 
             appState.inventoryLogs.push({
                 id: 'invlog-' + Date.now(),
+                dateIso: getTodayIso(),
                 timestamp: `${getTodayFormatted()} ${getCurrentTimeStr()}`,
                 itemName: 'Penyesuaian Saldo Kas',
                 type: 'kas-adjust',
@@ -1815,6 +1852,14 @@
             if (window.lucide) lucide.createIcons();
         }
 
+        function clearInvLogFilters() {
+            const searchEl = document.getElementById('inv-log-search');
+            const dateEl = document.getElementById('inv-log-date-filter');
+            if (searchEl) searchEl.value = '';
+            if (dateEl) dateEl.value = '';
+            renderInventorySection();
+        }
+
         function togglePurchaseFields() {
             const typeEl = document.getElementById('inv-move-type');
             const box = document.getElementById('inv-purchase-fields');
@@ -2004,16 +2049,41 @@
             }
 
             if (logsTbody) {
-                if (appState.inventoryLogs.length === 0) {
+                const searchKeyword = (document.getElementById('inv-log-search')?.value || '').trim().toLowerCase();
+                const dateFilter = document.getElementById('inv-log-date-filter')?.value || '';
+
+                const filteredLogs = appState.inventoryLogs.filter(log => {
+                    const logIso = log.dateIso || formattedToIso(log.timestamp);
+                    if (dateFilter && logIso !== dateFilter) return false;
+                    if (searchKeyword) {
+                        const haystack = `${log.itemName} ${log.note || ''} ${log.timestamp}`.toLowerCase();
+                        if (!haystack.includes(searchKeyword)) return false;
+                    }
+                    return true;
+                });
+
+                const totalFilteredSpent = filteredLogs.reduce((sum, l) => sum + (l.type === 'in' ? (Number(l.totalCost) || 0) : 0), 0);
+                const spentEl = document.getElementById('inv-log-total-spent');
+                const labelEl = document.getElementById('inv-log-filter-label');
+                if (spentEl) spentEl.innerText = formatRupiah(totalFilteredSpent);
+                if (labelEl) {
+                    if (dateFilter || searchKeyword) {
+                        labelEl.innerText = `Menampilkan ${filteredLogs.length} catatan${dateFilter ? ' pada tanggal ' + isoToFormatted(dateFilter) : ''}${searchKeyword ? ' (kata kunci: "' + searchKeyword + '")' : ''}`;
+                    } else {
+                        labelEl.innerText = `Menampilkan semua ${filteredLogs.length} riwayat belanja & mutasi (tersimpan permanen)`;
+                    }
+                }
+
+                if (filteredLogs.length === 0) {
                     logsTbody.innerHTML = `
                         <tr>
                             <td colspan="6" class="py-6 px-4 text-center text-slate-400 text-xs">
-                                Belum ada catatan belanja atau keluar masuk barang gudang.
+                                ${appState.inventoryLogs.length === 0 ? 'Belum ada catatan belanja atau keluar masuk barang gudang.' : 'Tidak ada riwayat belanja yang cocok dengan filter tanggal / kata kunci di atas.'}
                             </td>
                         </tr>
                     `;
                 } else {
-                    logsTbody.innerHTML = appState.inventoryLogs.slice().reverse().map(log => {
+                    logsTbody.innerHTML = filteredLogs.slice().reverse().map(log => {
                         let badgeClass = 'bg-leaf-100 text-leaf-800';
                         let typeLabel = '+ Belanja Masuk';
                         if (log.type === 'out') {
@@ -2064,7 +2134,6 @@
             let fullNote = note;
             const timestampStr = `${getTodayFormatted()} ${getCurrentTimeStr()}`;
 
-            // Reset custom stockNote agar kalimat keterangan otomatis mengikuti jumlah baru
             item.stockNote = '';
 
             if (moveType === 'in') {
@@ -2119,6 +2188,7 @@
 
             appState.inventoryLogs.push({
                 id: 'invlog-' + Date.now(),
+                dateIso: getTodayIso(),
                 timestamp: timestampStr,
                 itemName: item.name,
                 type: moveType,
@@ -2127,6 +2197,8 @@
                 totalCost: moveType === 'in' ? totalCost : 0,
                 note: fullNote
             });
+
+            syncTodayLiveArchive();
 
             document.getElementById('inv-move-qty').value = 1;
             document.getElementById('inv-move-total-cost').value = '';
@@ -2252,14 +2324,14 @@
                     selectEl.innerHTML = '<option value="">-- Belum ada riwayat tersimpan --</option>';
                 } else {
                     selectEl.innerHTML = archives.map(a =>
-                        `<option value="${escapeHtml(a.dateIso)}" ${a.dateIso === selectedArchiveIso ? 'selected' : ''}>${escapeHtml(a.dateFormatted)} — ${formatRupiah(a.totalRevenue)} (${a.totalSold} Cup)</option>`
+                        `<option value="${escapeHtml(a.dateIso)}" ${a.dateIso === selectedArchiveIso ? 'selected' : ''}>${escapeHtml(a.dateFormatted)} — Omzet ${formatRupiah(a.totalRevenue)} (${a.totalSold} Cup)</option>`
                     ).join('');
                 }
             }
 
             if (chipsEl) {
                 if (archives.length === 0) {
-                    chipsEl.innerHTML = '<span class="text-xs text-slate-400">Belum ada tanggal yang diarsipkan. Penjualan akan otomatis masuk arsip setiap hari & saat pergantian hari.</span>';
+                    chipsEl.innerHTML = '<span class="text-xs text-slate-400">Belum ada tanggal yang diarsipkan. Penjualan &amp; belanja akan otomatis masuk arsip setiap hari.</span>';
                 } else {
                     chipsEl.innerHTML = '<span class="text-[11px] font-bold text-slate-500 mr-1">Riwayat Tersimpan:</span>' + archives.slice(0, 12).map(a => {
                         const isActive = a.dateIso === selectedArchiveIso;
@@ -2275,7 +2347,9 @@
             if (!detailEl) return;
 
             const record = archives.find(a => a.dateIso === selectedArchiveIso);
-            if (!record) {
+            const livePurchases = getPurchasesForDateIso(selectedArchiveIso);
+
+            if (!record && livePurchases.length === 0) {
                 detailEl.innerHTML = `
                     <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-sm">
                         <div class="w-12 h-12 rounded-2xl bg-amber-100 text-tea-700 flex items-center justify-center mx-auto mb-3">
@@ -2283,7 +2357,7 @@
                         </div>
                         <h3 class="font-display font-bold text-base text-slate-900">Tidak Ada Arsip untuk Tanggal ${escapeHtml(isoToFormatted(selectedArchiveIso))}</h3>
                         <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                            Pilih tanggal lain pada kalender atau tombol riwayat di atas untuk melihat rekap omzet hari tersebut.
+                            Pilih tanggal lain pada kalender atau tombol riwayat di atas untuk melihat rekap omzet dan belanja stok hari tersebut.
                         </p>
                     </div>
                 `;
@@ -2291,17 +2365,41 @@
                 return;
             }
 
-            const variantRowsHtml = (record.variants || []).map(v => `
-                <tr class="hover:bg-slate-50/80">
-                    <td class="py-2.5 px-4 font-bold text-slate-800">${escapeHtml(v.name)}</td>
-                    <td class="py-2.5 px-4 text-center text-xs text-slate-600">${escapeHtml(v.packaging)}</td>
-                    <td class="py-2.5 px-4 text-center font-bold text-tea-700">${Number(v.sold) || 0}</td>
-                    <td class="py-2.5 px-4 text-center text-slate-700">${escapeHtml(v.remaining)}</td>
-                    <td class="py-2.5 px-4 text-right font-bold text-leaf-700">${formatRupiah(v.revenue)}</td>
-                </tr>
-            `).join('');
+            const dateDisplay = record ? record.dateFormatted : isoToFormatted(selectedArchiveIso);
+            const totalRev = record ? (Number(record.totalRevenue) || 0) : 0;
+            const totalSold = record ? (Number(record.totalSold) || 0) : 0;
+            const cashTotal = record ? (Number(record.cashTotal) || 0) : 0;
+            const qrisTotal = record ? (Number(record.qrisTotal) || 0) : 0;
 
-            const logRowsHtml = (record.logs && record.logs.length > 0)
+            const dayPurchases = livePurchases.length > 0 ? livePurchases : (record && Array.isArray(record.purchases) ? record.purchases : []);
+            const totalExpense = dayPurchases.reduce((sum, p) => sum + (Number(p.totalCost) || 0), 0);
+            const netMargin = totalRev - totalExpense;
+
+            const variantRowsHtml = (record && record.variants && record.variants.length > 0)
+                ? record.variants.map(v => `
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="py-2.5 px-4 font-bold text-slate-800">${escapeHtml(v.name)}</td>
+                        <td class="py-2.5 px-4 text-center text-xs text-slate-600">${escapeHtml(v.packaging)}</td>
+                        <td class="py-2.5 px-4 text-center font-bold text-tea-700">${Number(v.sold) || 0}</td>
+                        <td class="py-2.5 px-4 text-center text-slate-700">${escapeHtml(v.remaining)}</td>
+                        <td class="py-2.5 px-4 text-right font-bold text-leaf-700">${formatRupiah(v.revenue)}</td>
+                    </tr>
+                `).join('')
+                : `<tr><td colspan="5" class="py-4 px-4 text-center text-xs text-slate-400">Tidak ada penjualan minuman tercatat pada tanggal ini.</td></tr>`;
+
+            const purchaseRowsHtml = dayPurchases.length > 0
+                ? dayPurchases.map(p => `
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="py-2.5 px-4 text-xs text-slate-500">${escapeHtml(p.timestamp)}</td>
+                        <td class="py-2.5 px-4 font-bold text-slate-800">${escapeHtml(p.itemName)}</td>
+                        <td class="py-2.5 px-4 text-center font-semibold text-slate-900">${p.qty} ${escapeHtml(p.unit)}</td>
+                        <td class="py-2.5 px-4 text-right font-bold text-red-700">${Number(p.totalCost) > 0 ? formatRupiah(p.totalCost) : '-'}</td>
+                        <td class="py-2.5 px-4 text-xs text-slate-600">${escapeHtml(p.note || '-')}</td>
+                    </tr>
+                `).join('')
+                : `<tr><td colspan="5" class="py-4 px-4 text-center text-xs text-slate-400">Tidak ada belanja stok barang pada tanggal ini.</td></tr>`;
+
+            const logRowsHtml = (record && record.logs && record.logs.length > 0)
                 ? record.logs.map((tx, idx) => {
                     const isQris = tx.method === 'QRIS';
                     return `
@@ -2326,39 +2424,64 @@
                 <div class="bg-white rounded-2xl border border-amber-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-tea-100 text-tea-800">Laporan Tersimpan</span>
-                        <h3 class="font-display font-extrabold text-xl text-slate-900 mt-1">Rekap Penjualan: ${escapeHtml(record.dateFormatted)}</h3>
-                        <p class="text-xs text-slate-500">Terakhir diperbarui pada: ${escapeHtml(record.savedAt || '-')}</p>
+                        <h3 class="font-display font-extrabold text-xl text-slate-900 mt-1">Rekap Harian: ${escapeHtml(dateDisplay)}</h3>
+                        <p class="text-xs text-slate-500">Terakhir diperbarui pada: ${escapeHtml(record ? (record.savedAt || '-') : dateDisplay)}</p>
                     </div>
+                    ${record ? `
                     <button type="button" onclick="deleteArchiveEntry('${escapeHtml(record.dateIso)}')" class="no-print self-start sm:self-auto px-3 py-2 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 flex items-center gap-1.5 transition">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         <span>Hapus Arsip Ini</span>
-                    </button>
+                    </button>` : ''}
                 </div>
 
-                <!-- Summary Cards Arsip -->
+                <!-- Summary Cards Arsip (Omzet, Cup, Belanja Stok & Selisih) -->
                 <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <div class="bg-white rounded-2xl p-4 border border-amber-100 shadow-sm">
-                        <p class="text-xs font-medium text-slate-500">Total Omzet</p>
-                        <p class="font-display font-extrabold text-xl sm:text-2xl text-leaf-700 mt-0.5">${formatRupiah(record.totalRevenue)}</p>
+                        <p class="text-xs font-medium text-slate-500">Total Omzet Masuk</p>
+                        <p class="font-display font-extrabold text-xl sm:text-2xl text-leaf-700 mt-0.5">${formatRupiah(totalRev)}</p>
+                        <p class="text-[10px] font-semibold text-slate-500 mt-1">Cash: ${formatRupiah(cashTotal)} • QRIS: ${formatRupiah(qrisTotal)}</p>
                     </div>
                     <div class="bg-white rounded-2xl p-4 border border-amber-100 shadow-sm">
                         <p class="text-xs font-medium text-slate-500">Total Cup Terjual</p>
-                        <p class="font-display font-extrabold text-xl sm:text-2xl text-slate-900 mt-0.5">${record.totalSold} Cup</p>
+                        <p class="font-display font-extrabold text-xl sm:text-2xl text-slate-900 mt-0.5">${totalSold} Cup</p>
                     </div>
-                    <div class="bg-white rounded-2xl p-4 border border-amber-100 shadow-sm">
-                        <p class="text-xs font-medium text-slate-500">Uang Tunai (Cash)</p>
-                        <p class="font-display font-extrabold text-xl sm:text-2xl text-tea-800 mt-0.5">${formatRupiah(record.cashTotal)}</p>
+                    <div class="bg-white rounded-2xl p-4 border border-red-100 shadow-sm">
+                        <p class="text-xs font-medium text-slate-500">Belanja Stok Hari Ini</p>
+                        <p class="font-display font-extrabold text-xl sm:text-2xl text-red-600 mt-0.5">${formatRupiah(totalExpense)}</p>
+                        <p class="text-[10px] font-semibold text-slate-500 mt-1">${dayPurchases.length} transaksi kulakan</p>
                     </div>
-                    <div class="bg-white rounded-2xl p-4 border border-amber-100 shadow-sm">
-                        <p class="text-xs font-medium text-slate-500">Pembayaran QRIS</p>
-                        <p class="font-display font-extrabold text-xl sm:text-2xl text-blue-700 mt-0.5">${formatRupiah(record.qrisTotal)}</p>
+                    <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
+                        <p class="text-xs font-medium text-slate-500">Selisih (Omzet - Belanja)</p>
+                        <p class="font-display font-extrabold text-xl sm:text-2xl ${netMargin >= 0 ? 'text-emerald-700' : 'text-red-700'} mt-0.5">${formatRupiah(netMargin)}</p>
+                    </div>
+                </section>
+
+                <!-- Tabel Belanja Stok pada Tanggal Arsip -->
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3.5 bg-amber-50/70 border-b border-slate-200 flex items-center justify-between">
+                        <h4 class="font-display font-bold text-sm text-tea-950">CATATAN BELANJA / PEMBELIAN BARANG (${escapeHtml(dateDisplay)})</h4>
+                        <span class="text-xs font-extrabold text-red-700">Total: ${formatRupiah(totalExpense)}</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-2.5 px-4 font-semibold">Waktu</th>
+                                    <th class="py-2.5 px-4 font-semibold">Nama Barang</th>
+                                    <th class="py-2.5 px-4 font-semibold text-center">Jumlah</th>
+                                    <th class="py-2.5 px-4 font-semibold text-right">Harga Beli</th>
+                                    <th class="py-2.5 px-4 font-semibold">Keterangan &amp; Sumber Dana</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 text-sm">${purchaseRowsHtml}</tbody>
+                        </table>
                     </div>
                 </section>
 
                 <!-- Tabel Rekap Varian Arsip -->
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                     <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200">
-                        <h4 class="font-display font-bold text-sm text-slate-900">RINGKASAN PENJUALAN PER VARIAN (${escapeHtml(record.dateFormatted)})</h4>
+                        <h4 class="font-display font-bold text-sm text-slate-900">RINGKASAN PENJUALAN PER VARIAN (${escapeHtml(dateDisplay)})</h4>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
@@ -2379,7 +2502,7 @@
                 <!-- Tabel Log Transaksi Arsip -->
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                     <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-                        <h4 class="font-display font-bold text-sm text-slate-900">RIWAYAT TRANSAKSI PEMBELI (${record.txCount || (record.logs ? record.logs.length : 0)} Transaksi)</h4>
+                        <h4 class="font-display font-bold text-sm text-slate-900">RIWAYAT TRANSAKSI PEMBELI (${record ? (record.txCount || (record.logs ? record.logs.length : 0)) : 0} Transaksi)</h4>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
